@@ -2492,6 +2492,61 @@ type CreateSkillResponse struct {
 // GetCreateSkill returns CreateSkillResponse.CreateSkill, and is useful for accessing the field via an interface.
 func (v *CreateSkillResponse) GetCreateSkill() SkillDetails { return v.CreateSkill }
 
+// CreateUploadCreateUploadContentUpload includes the requested fields of the GraphQL type ContentUpload.
+// The GraphQL type's documentation follows.
+//
+// Where to send the bytes of an upload. Once they are sent, the upload's id is
+// given in place of the bytes to the mutation that uses them, such as
+// uploadParticleArtifact. An upload no mutation uses is deleted after a day.
+type CreateUploadCreateUploadContentUpload struct {
+	// The upload's id, given to the mutation that uses it.
+	Id string `json:"id"`
+	// PUT exactly the size of bytes asked for here, with headers. The URL carries
+	// its own authorization, so anyone holding it can upload until it expires.
+	Url string `json:"url"`
+	// Headers the PUT must send, besides Content-Length.
+	Headers []CreateUploadCreateUploadContentUploadHeadersHTTPHeader `json:"headers"`
+}
+
+// GetId returns CreateUploadCreateUploadContentUpload.Id, and is useful for accessing the field via an interface.
+func (v *CreateUploadCreateUploadContentUpload) GetId() string { return v.Id }
+
+// GetUrl returns CreateUploadCreateUploadContentUpload.Url, and is useful for accessing the field via an interface.
+func (v *CreateUploadCreateUploadContentUpload) GetUrl() string { return v.Url }
+
+// GetHeaders returns CreateUploadCreateUploadContentUpload.Headers, and is useful for accessing the field via an interface.
+func (v *CreateUploadCreateUploadContentUpload) GetHeaders() []CreateUploadCreateUploadContentUploadHeadersHTTPHeader {
+	return v.Headers
+}
+
+// CreateUploadCreateUploadContentUploadHeadersHTTPHeader includes the requested fields of the GraphQL type HTTPHeader.
+type CreateUploadCreateUploadContentUploadHeadersHTTPHeader struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
+
+// GetName returns CreateUploadCreateUploadContentUploadHeadersHTTPHeader.Name, and is useful for accessing the field via an interface.
+func (v *CreateUploadCreateUploadContentUploadHeadersHTTPHeader) GetName() string { return v.Name }
+
+// GetValue returns CreateUploadCreateUploadContentUploadHeadersHTTPHeader.Value, and is useful for accessing the field via an interface.
+func (v *CreateUploadCreateUploadContentUploadHeadersHTTPHeader) GetValue() string { return v.Value }
+
+// CreateUploadResponse is returned by CreateUpload on success.
+type CreateUploadResponse struct {
+	// Make an upload: a URL to send content to, and an id that a mutation such as
+	// uploadParticleArtifact takes in place of the content. size is the length
+	// of the content in bytes, at most 256 MiB; the mutation that takes the
+	// upload refuses content larger than it allows. sha256, its digest in
+	// lowercase hex, is optional; when given, content with another digest is
+	// refused.
+	CreateUpload CreateUploadCreateUploadContentUpload `json:"createUpload"`
+}
+
+// GetCreateUpload returns CreateUploadResponse.CreateUpload, and is useful for accessing the field via an interface.
+func (v *CreateUploadResponse) GetCreateUpload() CreateUploadCreateUploadContentUpload {
+	return v.CreateUpload
+}
+
 // CreateWebhookDestinationResponse is returned by CreateWebhookDestination on success.
 type CreateWebhookDestinationResponse struct {
 	CreateWebhookDestination WebhookDestinationDetails `json:"createWebhookDestination"`
@@ -17158,6 +17213,9 @@ type SkillDetailsFilesSkillFile struct {
 	// from downloadURL. Read only when asked for, so listing files does not read
 	// their content.
 	Content *string `json:"content"`
+	// A short-lived URL to GET the content from, when it is larger than 64 KiB.
+	// Null for a smaller file.
+	DownloadURL *string `json:"downloadURL"`
 }
 
 // GetPath returns SkillDetailsFilesSkillFile.Path, and is useful for accessing the field via an interface.
@@ -17165,6 +17223,9 @@ func (v *SkillDetailsFilesSkillFile) GetPath() string { return v.Path }
 
 // GetContent returns SkillDetailsFilesSkillFile.Content, and is useful for accessing the field via an interface.
 func (v *SkillDetailsFilesSkillFile) GetContent() *string { return v.Content }
+
+// GetDownloadURL returns SkillDetailsFilesSkillFile.DownloadURL, and is useful for accessing the field via an interface.
+func (v *SkillDetailsFilesSkillFile) GetDownloadURL() *string { return v.DownloadURL }
 
 // What a model returns of its thinking. Each provider accepts its own subset.
 type ThinkingDisplay string
@@ -18680,6 +18741,19 @@ func (v *UpdateMcpConnection) GetHeaderCredentials() *McpConnectionHeaderCredent
 	return v.HeaderCredentials
 }
 
+// UploadParticleArtifactResponse is returned by UploadParticleArtifact on success.
+type UploadParticleArtifactResponse struct {
+	// Store a .particle tarball of at most 256 MiB, given as exactly one of bytes
+	// and upload, the id of an upload holding it. Returns the parsed artifact
+	// with manifest details. The artifact is not yet attached to any install.
+	UploadParticleArtifact ParticleArtifactDetails `json:"uploadParticleArtifact"`
+}
+
+// GetUploadParticleArtifact returns UploadParticleArtifactResponse.UploadParticleArtifact, and is useful for accessing the field via an interface.
+func (v *UploadParticleArtifactResponse) GetUploadParticleArtifact() ParticleArtifactDetails {
+	return v.UploadParticleArtifact
+}
+
 // WebhookDestinationDetails includes the GraphQL fields of WebhookDestination requested by the fragment WebhookDestinationDetails.
 type WebhookDestinationDetails struct {
 	Id               string                        `json:"id"`
@@ -19331,6 +19405,18 @@ type __CreateSkillInput struct {
 
 // GetInput returns __CreateSkillInput.Input, and is useful for accessing the field via an interface.
 func (v *__CreateSkillInput) GetInput() *NewSkill { return v.Input }
+
+// __CreateUploadInput is used internally by genqlient
+type __CreateUploadInput struct {
+	Size   int     `json:"size"`
+	Sha256 *string `json:"sha256,omitempty"`
+}
+
+// GetSize returns __CreateUploadInput.Size, and is useful for accessing the field via an interface.
+func (v *__CreateUploadInput) GetSize() int { return v.Size }
+
+// GetSha256 returns __CreateUploadInput.Sha256, and is useful for accessing the field via an interface.
+func (v *__CreateUploadInput) GetSha256() *string { return v.Sha256 }
 
 // __CreateWebhookDestinationInput is used internally by genqlient
 type __CreateWebhookDestinationInput struct {
@@ -21738,6 +21824,14 @@ func (v *__ToolsWorkspaceKeyValueInput) GetConversationID() *string { return v.C
 // GetKey returns __ToolsWorkspaceKeyValueInput.Key, and is useful for accessing the field via an interface.
 func (v *__ToolsWorkspaceKeyValueInput) GetKey() string { return v.Key }
 
+// __UploadParticleArtifactInput is used internally by genqlient
+type __UploadParticleArtifactInput struct {
+	Upload string `json:"upload"`
+}
+
+// GetUpload returns __UploadParticleArtifactInput.Upload, and is useful for accessing the field via an interface.
+func (v *__UploadParticleArtifactInput) GetUpload() string { return v.Upload }
+
 // __WebhookListInput is used internally by genqlient
 type __WebhookListInput struct {
 	First int     `json:"first"`
@@ -22451,6 +22545,7 @@ fragment SkillDetails on Skill {
 	files {
 		path
 		content
+		downloadURL
 	}
 	createdAt
 	updatedAt
@@ -22500,6 +22595,7 @@ fragment SkillDetails on Skill {
 	files {
 		path
 		content
+		downloadURL
 	}
 	createdAt
 	updatedAt
@@ -24545,6 +24641,7 @@ fragment SkillDetails on Skill {
 	files {
 		path
 		content
+		downloadURL
 	}
 	createdAt
 	updatedAt
@@ -24565,6 +24662,47 @@ func CreateSkill(
 	}
 
 	data_ = &CreateSkillResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by CreateUpload.
+const CreateUpload_Operation = `
+mutation CreateUpload ($size: Int!, $sha256: String) {
+	createUpload(size: $size, sha256: $sha256) {
+		id
+		url
+		headers {
+			name
+			value
+		}
+	}
+}
+`
+
+func CreateUpload(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	size int,
+	sha256 *string,
+) (data_ *CreateUploadResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "CreateUpload",
+		Query:  CreateUpload_Operation,
+		Variables: &__CreateUploadInput{
+			Size:   size,
+			Sha256: sha256,
+		},
+	}
+
+	data_ = &CreateUploadResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -28468,6 +28606,7 @@ fragment SkillDetails on Skill {
 	files {
 		path
 		content
+		downloadURL
 	}
 	createdAt
 	updatedAt
@@ -28515,6 +28654,7 @@ fragment SkillDetails on Skill {
 	files {
 		path
 		content
+		downloadURL
 	}
 	createdAt
 	updatedAt
@@ -32599,6 +32739,7 @@ fragment SkillDetails on Skill {
 	files {
 		path
 		content
+		downloadURL
 	}
 	createdAt
 	updatedAt
@@ -34935,6 +35076,83 @@ func ToolsWorkspaceKeyValue(
 	}
 
 	data_ = &ToolsWorkspaceKeyValueResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by UploadParticleArtifact.
+const UploadParticleArtifact_Operation = `
+mutation UploadParticleArtifact ($upload: ID!) {
+	uploadParticleArtifact(upload: $upload) {
+		... ParticleArtifactDetails
+	}
+}
+fragment ParticleArtifactDetails on ParticleArtifact {
+	id
+	name
+	version
+	sha256
+	description
+	capabilities {
+		http {
+			allowedHosts
+		}
+	}
+	credentials {
+		name
+		hosts
+		required
+		methods {
+			name
+			type
+			description
+			apiKeyLocation {
+				kind
+				name
+				scheme
+			}
+			oauth2 {
+				authorizationUrl
+				tokenUrl
+				deviceAuthUrl
+				scopes
+				flows
+			}
+			signingKey {
+				algorithm
+			}
+		}
+	}
+	tools {
+		name
+		description
+		inputSchema
+	}
+	createdAt
+}
+`
+
+func UploadParticleArtifact(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	upload string,
+) (data_ *UploadParticleArtifactResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "UploadParticleArtifact",
+		Query:  UploadParticleArtifact_Operation,
+		Variables: &__UploadParticleArtifactInput{
+			Upload: upload,
+		},
+	}
+
+	data_ = &UploadParticleArtifactResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
