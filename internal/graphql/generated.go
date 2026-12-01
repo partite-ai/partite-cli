@@ -5253,9 +5253,11 @@ type EnterpriseMonitor struct {
 	ModelSetID   string  `json:"modelSetID"`
 	ModelSetName *string `json:"modelSetName"`
 	Enabled      bool    `json:"enabled"`
-	SampleRate   float64 `json:"sampleRate"`
-	CreatedAt    string  `json:"createdAt"`
-	UpdatedAt    string  `json:"updatedAt"`
+	// The share of requests the monitor evaluates, from 0 to 1. It is 0.5 whatever
+	// was set if the organization's plan doesn't let it set the rate.
+	SampleRate float64 `json:"sampleRate"`
+	CreatedAt  string  `json:"createdAt"`
+	UpdatedAt  string  `json:"updatedAt"`
 }
 
 // GetId returns EnterpriseMonitor.Id, and is useful for accessing the field via an interface.
@@ -5488,6 +5490,7 @@ type EnterpriseRubricMetricsRubricComputedMetric struct {
 	ScoreCeiling    *float64                                                  `json:"scoreCeiling"`
 	LowerIsBetter   *bool                                                     `json:"lowerIsBetter"`
 	ComputedWeight  *float64                                                  `json:"computedWeight"`
+	Tags            []*Tag                                                    `json:"tags"`
 }
 
 // GetTypename returns EnterpriseRubricMetricsRubricComputedMetric.Typename, and is useful for accessing the field via an interface.
@@ -5521,6 +5524,9 @@ func (v *EnterpriseRubricMetricsRubricComputedMetric) GetComputedWeight() *float
 	return v.ComputedWeight
 }
 
+// GetTags returns EnterpriseRubricMetricsRubricComputedMetric.Tags, and is useful for accessing the field via an interface.
+func (v *EnterpriseRubricMetricsRubricComputedMetric) GetTags() []*Tag { return v.Tags }
+
 // EnterpriseRubricMetricsRubricComputedMetricComputedMetric includes the requested fields of the GraphQL type ComputedMetric.
 type EnterpriseRubricMetricsRubricComputedMetricComputedMetric struct {
 	Key  string `json:"key"`
@@ -5542,6 +5548,7 @@ type EnterpriseRubricMetricsRubricJudgeMetric struct {
 	Complexity   *ModelComplexity                                    `json:"complexity"`
 	InputValues  *json.RawMessage                                    `json:"inputValues"`
 	JudgeWeight  *float64                                            `json:"judgeWeight"`
+	Tags         []*Tag                                              `json:"tags"`
 }
 
 // GetTypename returns EnterpriseRubricMetricsRubricJudgeMetric.Typename, and is useful for accessing the field via an interface.
@@ -5570,6 +5577,9 @@ func (v *EnterpriseRubricMetricsRubricJudgeMetric) GetInputValues() *json.RawMes
 
 // GetJudgeWeight returns EnterpriseRubricMetricsRubricJudgeMetric.JudgeWeight, and is useful for accessing the field via an interface.
 func (v *EnterpriseRubricMetricsRubricJudgeMetric) GetJudgeWeight() *float64 { return v.JudgeWeight }
+
+// GetTags returns EnterpriseRubricMetricsRubricJudgeMetric.Tags, and is useful for accessing the field via an interface.
+func (v *EnterpriseRubricMetricsRubricJudgeMetric) GetTags() []*Tag { return v.Tags }
 
 // EnterpriseRubricMetricsRubricJudgeMetricJudgeMetric includes the requested fields of the GraphQL type JudgeMetric.
 type EnterpriseRubricMetricsRubricJudgeMetricJudgeMetric struct {
@@ -5885,11 +5895,13 @@ func (v *EnterpriseTraceRunMetricScoresEvaluationTraceRunMetricScore) GetScoredE
 
 // EvalMeshMonitorDetails includes the GraphQL fields of EvalMeshMonitor requested by the fragment EvalMeshMonitorDetails.
 type EvalMeshMonitorDetails struct {
-	Id         string  `json:"id"`
-	MeshID     string  `json:"meshID"`
-	RubricID   string  `json:"rubricID"`
-	ModelSetID string  `json:"modelSetID"`
-	Enabled    bool    `json:"enabled"`
+	Id         string `json:"id"`
+	MeshID     string `json:"meshID"`
+	RubricID   string `json:"rubricID"`
+	ModelSetID string `json:"modelSetID"`
+	Enabled    bool   `json:"enabled"`
+	// The share of requests the monitor evaluates, from 0 to 1. It is 0.5 whatever
+	// was set if the organization's plan doesn't let it set the rate.
 	SampleRate float64 `json:"sampleRate"`
 	CreatedAt  string  `json:"createdAt"`
 	UpdatedAt  string  `json:"updatedAt"`
@@ -14863,10 +14875,12 @@ func (v *NewAccessPointClient) GetClaims() *json.RawMessage { return v.Claims }
 func (v *NewAccessPointClient) GetRedirectUris() []string { return v.RedirectUris }
 
 type NewEvalMeshMonitor struct {
-	MeshID     string  `json:"meshID"`
-	RubricID   string  `json:"rubricID"`
-	ModelSetID string  `json:"modelSetID"`
-	Enabled    bool    `json:"enabled"`
+	MeshID     string `json:"meshID"`
+	RubricID   string `json:"rubricID"`
+	ModelSetID string `json:"modelSetID"`
+	Enabled    bool   `json:"enabled"`
+	// The share of requests to evaluate, from 0 to 1. It must be 0.5 if the
+	// organization's plan doesn't let it set the rate.
 	SampleRate float64 `json:"sampleRate"`
 }
 
@@ -15071,60 +15085,6 @@ func (v *NewRouteSegment) GetMeshVersionID() *string { return v.MeshVersionID }
 
 // GetWeight returns NewRouteSegment.Weight, and is useful for accessing the field via an interface.
 func (v *NewRouteSegment) GetWeight() int { return v.Weight }
-
-type NewRubric struct {
-	Name        string            `json:"name"`
-	Description *string           `json:"description,omitempty"`
-	Metrics     []NewRubricMetric `json:"metrics"`
-}
-
-// GetName returns NewRubric.Name, and is useful for accessing the field via an interface.
-func (v *NewRubric) GetName() string { return v.Name }
-
-// GetDescription returns NewRubric.Description, and is useful for accessing the field via an interface.
-func (v *NewRubric) GetDescription() *string { return v.Description }
-
-// GetMetrics returns NewRubric.Metrics, and is useful for accessing the field via an interface.
-func (v *NewRubric) GetMetrics() []NewRubricMetric { return v.Metrics }
-
-type NewRubricMetric struct {
-	ComputedMetricKey *string          `json:"computedMetricKey,omitempty"`
-	JudgeMetricID     *string          `json:"judgeMetricID,omitempty"`
-	TrialCount        *int             `json:"trialCount,omitempty"`
-	Complexity        *ModelComplexity `json:"complexity,omitempty"`
-	InputValues       *json.RawMessage `json:"inputValues,omitempty"`
-	ScoreFloor        *float64         `json:"scoreFloor,omitempty"`
-	ScoreCeiling      *float64         `json:"scoreCeiling,omitempty"`
-	LowerIsBetter     *bool            `json:"lowerIsBetter,omitempty"`
-	Weight            *float64         `json:"weight,omitempty"`
-}
-
-// GetComputedMetricKey returns NewRubricMetric.ComputedMetricKey, and is useful for accessing the field via an interface.
-func (v *NewRubricMetric) GetComputedMetricKey() *string { return v.ComputedMetricKey }
-
-// GetJudgeMetricID returns NewRubricMetric.JudgeMetricID, and is useful for accessing the field via an interface.
-func (v *NewRubricMetric) GetJudgeMetricID() *string { return v.JudgeMetricID }
-
-// GetTrialCount returns NewRubricMetric.TrialCount, and is useful for accessing the field via an interface.
-func (v *NewRubricMetric) GetTrialCount() *int { return v.TrialCount }
-
-// GetComplexity returns NewRubricMetric.Complexity, and is useful for accessing the field via an interface.
-func (v *NewRubricMetric) GetComplexity() *ModelComplexity { return v.Complexity }
-
-// GetInputValues returns NewRubricMetric.InputValues, and is useful for accessing the field via an interface.
-func (v *NewRubricMetric) GetInputValues() *json.RawMessage { return v.InputValues }
-
-// GetScoreFloor returns NewRubricMetric.ScoreFloor, and is useful for accessing the field via an interface.
-func (v *NewRubricMetric) GetScoreFloor() *float64 { return v.ScoreFloor }
-
-// GetScoreCeiling returns NewRubricMetric.ScoreCeiling, and is useful for accessing the field via an interface.
-func (v *NewRubricMetric) GetScoreCeiling() *float64 { return v.ScoreCeiling }
-
-// GetLowerIsBetter returns NewRubricMetric.LowerIsBetter, and is useful for accessing the field via an interface.
-func (v *NewRubricMetric) GetLowerIsBetter() *bool { return v.LowerIsBetter }
-
-// GetWeight returns NewRubricMetric.Weight, and is useful for accessing the field via an interface.
-func (v *NewRubricMetric) GetWeight() *float64 { return v.Weight }
 
 type NewSchedule struct {
 	Name                  string          `json:"name"`
@@ -15619,12 +15579,14 @@ const (
 	RequestStatusActive    RequestStatus = "ACTIVE"
 	RequestStatusCancelled RequestStatus = "CANCELLED"
 	RequestStatusComplete  RequestStatus = "COMPLETE"
+	RequestStatusFailed    RequestStatus = "FAILED"
 )
 
 var AllRequestStatus = []RequestStatus{
 	RequestStatusActive,
 	RequestStatusCancelled,
 	RequestStatusComplete,
+	RequestStatusFailed,
 }
 
 // RevokeMcpConnectionTunnelKeyResponse is returned by RevokeMcpConnectionTunnelKey on success.
@@ -16148,6 +16110,16 @@ type RuntimeGetMeshResponse struct {
 // GetMesh returns RuntimeGetMeshResponse.Mesh, and is useful for accessing the field via an interface.
 func (v *RuntimeGetMeshResponse) GetMesh() *RuntimeMesh { return v.Mesh }
 
+// RuntimeGetTraceRequestResponse is returned by RuntimeGetTraceRequest on success.
+type RuntimeGetTraceRequestResponse struct {
+	TraceRequest *RuntimeRequestDetail `json:"traceRequest"`
+}
+
+// GetTraceRequest returns RuntimeGetTraceRequestResponse.TraceRequest, and is useful for accessing the field via an interface.
+func (v *RuntimeGetTraceRequestResponse) GetTraceRequest() *RuntimeRequestDetail {
+	return v.TraceRequest
+}
+
 // RuntimeGetTraceResponse is returned by RuntimeGetTrace on success.
 type RuntimeGetTraceResponse struct {
 	Trace RuntimeTraceDetail `json:"trace"`
@@ -16240,13 +16212,172 @@ func (v *RuntimeMeshRoutesRoute) GetId() string { return v.Id }
 // GetName returns RuntimeMeshRoutesRoute.Name, and is useful for accessing the field via an interface.
 func (v *RuntimeMeshRoutesRoute) GetName() string { return v.Name }
 
+// RuntimeRequestDetail includes the GraphQL fields of TraceRequest requested by the fragment RuntimeRequestDetail.
+type RuntimeRequestDetail struct {
+	Id                    string                             `json:"id"`
+	ConversationRequestID string                             `json:"conversationRequestID"`
+	CreatedAt             string                             `json:"createdAt"`
+	Status                *RequestStatus                     `json:"status"`
+	StatusData            *json.RawMessage                   `json:"statusData"`
+	DurationMs            *float64                           `json:"durationMs"`
+	CostTotal             *float64                           `json:"costTotal"`
+	Tokens                *RuntimeTokens                     `json:"tokens"`
+	Hops                  []RuntimeRequestDetailHopsTraceHop `json:"hops"`
+}
+
+// GetId returns RuntimeRequestDetail.Id, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetail) GetId() string { return v.Id }
+
+// GetConversationRequestID returns RuntimeRequestDetail.ConversationRequestID, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetail) GetConversationRequestID() string { return v.ConversationRequestID }
+
+// GetCreatedAt returns RuntimeRequestDetail.CreatedAt, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetail) GetCreatedAt() string { return v.CreatedAt }
+
+// GetStatus returns RuntimeRequestDetail.Status, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetail) GetStatus() *RequestStatus { return v.Status }
+
+// GetStatusData returns RuntimeRequestDetail.StatusData, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetail) GetStatusData() *json.RawMessage { return v.StatusData }
+
+// GetDurationMs returns RuntimeRequestDetail.DurationMs, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetail) GetDurationMs() *float64 { return v.DurationMs }
+
+// GetCostTotal returns RuntimeRequestDetail.CostTotal, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetail) GetCostTotal() *float64 { return v.CostTotal }
+
+// GetTokens returns RuntimeRequestDetail.Tokens, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetail) GetTokens() *RuntimeTokens { return v.Tokens }
+
+// GetHops returns RuntimeRequestDetail.Hops, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetail) GetHops() []RuntimeRequestDetailHopsTraceHop { return v.Hops }
+
+// RuntimeRequestDetailHopsTraceHop includes the requested fields of the GraphQL type TraceHop.
+type RuntimeRequestDetailHopsTraceHop struct {
+	Id        string                `json:"id"`
+	ParentID  *string               `json:"parentID"`
+	LinkID    string                `json:"linkID"`
+	ActionID  string                `json:"actionID"`
+	CreatedAt string                `json:"createdAt"`
+	Messages  []RuntimeTraceMessage `json:"messages"`
+}
+
+// GetId returns RuntimeRequestDetailHopsTraceHop.Id, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetailHopsTraceHop) GetId() string { return v.Id }
+
+// GetParentID returns RuntimeRequestDetailHopsTraceHop.ParentID, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetailHopsTraceHop) GetParentID() *string { return v.ParentID }
+
+// GetLinkID returns RuntimeRequestDetailHopsTraceHop.LinkID, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetailHopsTraceHop) GetLinkID() string { return v.LinkID }
+
+// GetActionID returns RuntimeRequestDetailHopsTraceHop.ActionID, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetailHopsTraceHop) GetActionID() string { return v.ActionID }
+
+// GetCreatedAt returns RuntimeRequestDetailHopsTraceHop.CreatedAt, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetailHopsTraceHop) GetCreatedAt() string { return v.CreatedAt }
+
+// GetMessages returns RuntimeRequestDetailHopsTraceHop.Messages, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestDetailHopsTraceHop) GetMessages() []RuntimeTraceMessage { return v.Messages }
+
+// RuntimeRequestSummary includes the GraphQL fields of TraceRequestSummary requested by the fragment RuntimeRequestSummary.
+type RuntimeRequestSummary struct {
+	Id                    string           `json:"id"`
+	ConversationRequestID string           `json:"conversationRequestID"`
+	CreatedAt             string           `json:"createdAt"`
+	Status                *RequestStatus   `json:"status"`
+	StatusData            *json.RawMessage `json:"statusData"`
+	Index                 int              `json:"index"`
+	DurationMs            *float64         `json:"durationMs"`
+	CostTotal             *float64         `json:"costTotal"`
+	Tokens                *RuntimeTokens   `json:"tokens"`
+}
+
+// GetId returns RuntimeRequestSummary.Id, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestSummary) GetId() string { return v.Id }
+
+// GetConversationRequestID returns RuntimeRequestSummary.ConversationRequestID, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestSummary) GetConversationRequestID() string { return v.ConversationRequestID }
+
+// GetCreatedAt returns RuntimeRequestSummary.CreatedAt, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestSummary) GetCreatedAt() string { return v.CreatedAt }
+
+// GetStatus returns RuntimeRequestSummary.Status, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestSummary) GetStatus() *RequestStatus { return v.Status }
+
+// GetStatusData returns RuntimeRequestSummary.StatusData, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestSummary) GetStatusData() *json.RawMessage { return v.StatusData }
+
+// GetIndex returns RuntimeRequestSummary.Index, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestSummary) GetIndex() int { return v.Index }
+
+// GetDurationMs returns RuntimeRequestSummary.DurationMs, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestSummary) GetDurationMs() *float64 { return v.DurationMs }
+
+// GetCostTotal returns RuntimeRequestSummary.CostTotal, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestSummary) GetCostTotal() *float64 { return v.CostTotal }
+
+// GetTokens returns RuntimeRequestSummary.Tokens, and is useful for accessing the field via an interface.
+func (v *RuntimeRequestSummary) GetTokens() *RuntimeTokens { return v.Tokens }
+
+// RuntimeResolveTraceResponse is returned by RuntimeResolveTrace on success.
+type RuntimeResolveTraceResponse struct {
+	Trace RuntimeResolveTraceTrace `json:"trace"`
+}
+
+// GetTrace returns RuntimeResolveTraceResponse.Trace, and is useful for accessing the field via an interface.
+func (v *RuntimeResolveTraceResponse) GetTrace() RuntimeResolveTraceTrace { return v.Trace }
+
+// RuntimeResolveTraceTrace includes the requested fields of the GraphQL type Trace.
+type RuntimeResolveTraceTrace struct {
+	Id string `json:"id"`
+}
+
+// GetId returns RuntimeResolveTraceTrace.Id, and is useful for accessing the field via an interface.
+func (v *RuntimeResolveTraceTrace) GetId() string { return v.Id }
+
+// RuntimeTokens includes the GraphQL fields of Tokens requested by the fragment RuntimeTokens.
+// The GraphQL type's documentation follows.
+//
+// Recorded token counts. Each field sums available model-call values; null means none were recorded.
+type RuntimeTokens struct {
+	Input      *int `json:"input"`
+	Output     *int `json:"output"`
+	Total      *int `json:"total"`
+	Uncached   *int `json:"uncached"`
+	CacheRead  *int `json:"cacheRead"`
+	CacheWrite *int `json:"cacheWrite"`
+	Reasoning  *int `json:"reasoning"`
+}
+
+// GetInput returns RuntimeTokens.Input, and is useful for accessing the field via an interface.
+func (v *RuntimeTokens) GetInput() *int { return v.Input }
+
+// GetOutput returns RuntimeTokens.Output, and is useful for accessing the field via an interface.
+func (v *RuntimeTokens) GetOutput() *int { return v.Output }
+
+// GetTotal returns RuntimeTokens.Total, and is useful for accessing the field via an interface.
+func (v *RuntimeTokens) GetTotal() *int { return v.Total }
+
+// GetUncached returns RuntimeTokens.Uncached, and is useful for accessing the field via an interface.
+func (v *RuntimeTokens) GetUncached() *int { return v.Uncached }
+
+// GetCacheRead returns RuntimeTokens.CacheRead, and is useful for accessing the field via an interface.
+func (v *RuntimeTokens) GetCacheRead() *int { return v.CacheRead }
+
+// GetCacheWrite returns RuntimeTokens.CacheWrite, and is useful for accessing the field via an interface.
+func (v *RuntimeTokens) GetCacheWrite() *int { return v.CacheWrite }
+
+// GetReasoning returns RuntimeTokens.Reasoning, and is useful for accessing the field via an interface.
+func (v *RuntimeTokens) GetReasoning() *int { return v.Reasoning }
+
 // RuntimeTraceDetail includes the GraphQL fields of Trace requested by the fragment RuntimeTraceDetail.
 type RuntimeTraceDetail struct {
-	Id             string                                   `json:"id"`
-	ConversationID string                                   `json:"conversationID"`
-	CreatedAt      string                                   `json:"createdAt"`
-	MeshSnapshot   RuntimeTraceDetailMeshSnapshot           `json:"meshSnapshot"`
-	Requests       []RuntimeTraceDetailRequestsTraceRequest `json:"requests"`
+	Id             string                         `json:"id"`
+	ConversationID string                         `json:"conversationID"`
+	CreatedAt      string                         `json:"createdAt"`
+	MeshSnapshot   RuntimeTraceDetailMeshSnapshot `json:"meshSnapshot"`
+	CostTotal      *float64                       `json:"costTotal"`
 }
 
 // GetId returns RuntimeTraceDetail.Id, and is useful for accessing the field via an interface.
@@ -16261,10 +16392,8 @@ func (v *RuntimeTraceDetail) GetCreatedAt() string { return v.CreatedAt }
 // GetMeshSnapshot returns RuntimeTraceDetail.MeshSnapshot, and is useful for accessing the field via an interface.
 func (v *RuntimeTraceDetail) GetMeshSnapshot() RuntimeTraceDetailMeshSnapshot { return v.MeshSnapshot }
 
-// GetRequests returns RuntimeTraceDetail.Requests, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetail) GetRequests() []RuntimeTraceDetailRequestsTraceRequest {
-	return v.Requests
-}
+// GetCostTotal returns RuntimeTraceDetail.CostTotal, and is useful for accessing the field via an interface.
+func (v *RuntimeTraceDetail) GetCostTotal() *float64 { return v.CostTotal }
 
 // RuntimeTraceDetailMeshSnapshot includes the requested fields of the GraphQL type MeshSnapshot.
 type RuntimeTraceDetailMeshSnapshot struct {
@@ -16361,72 +16490,6 @@ func (v *RuntimeTraceDetailMeshSnapshotLinksLinkSnapshot) GetFromAgentID() strin
 
 // GetToAgentID returns RuntimeTraceDetailMeshSnapshotLinksLinkSnapshot.ToAgentID, and is useful for accessing the field via an interface.
 func (v *RuntimeTraceDetailMeshSnapshotLinksLinkSnapshot) GetToAgentID() string { return v.ToAgentID }
-
-// RuntimeTraceDetailRequestsTraceRequest includes the requested fields of the GraphQL type TraceRequest.
-type RuntimeTraceDetailRequestsTraceRequest struct {
-	Id                    string                                               `json:"id"`
-	ConversationRequestID string                                               `json:"conversationRequestID"`
-	CreatedAt             string                                               `json:"createdAt"`
-	Status                *RequestStatus                                       `json:"status"`
-	StatusData            *json.RawMessage                                     `json:"statusData"`
-	Hops                  []RuntimeTraceDetailRequestsTraceRequestHopsTraceHop `json:"hops"`
-}
-
-// GetId returns RuntimeTraceDetailRequestsTraceRequest.Id, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetailRequestsTraceRequest) GetId() string { return v.Id }
-
-// GetConversationRequestID returns RuntimeTraceDetailRequestsTraceRequest.ConversationRequestID, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetailRequestsTraceRequest) GetConversationRequestID() string {
-	return v.ConversationRequestID
-}
-
-// GetCreatedAt returns RuntimeTraceDetailRequestsTraceRequest.CreatedAt, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetailRequestsTraceRequest) GetCreatedAt() string { return v.CreatedAt }
-
-// GetStatus returns RuntimeTraceDetailRequestsTraceRequest.Status, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetailRequestsTraceRequest) GetStatus() *RequestStatus { return v.Status }
-
-// GetStatusData returns RuntimeTraceDetailRequestsTraceRequest.StatusData, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetailRequestsTraceRequest) GetStatusData() *json.RawMessage {
-	return v.StatusData
-}
-
-// GetHops returns RuntimeTraceDetailRequestsTraceRequest.Hops, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetailRequestsTraceRequest) GetHops() []RuntimeTraceDetailRequestsTraceRequestHopsTraceHop {
-	return v.Hops
-}
-
-// RuntimeTraceDetailRequestsTraceRequestHopsTraceHop includes the requested fields of the GraphQL type TraceHop.
-type RuntimeTraceDetailRequestsTraceRequestHopsTraceHop struct {
-	Id        string                `json:"id"`
-	ParentID  *string               `json:"parentID"`
-	LinkID    string                `json:"linkID"`
-	ActionID  string                `json:"actionID"`
-	CreatedAt string                `json:"createdAt"`
-	Messages  []RuntimeTraceMessage `json:"messages"`
-}
-
-// GetId returns RuntimeTraceDetailRequestsTraceRequestHopsTraceHop.Id, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetailRequestsTraceRequestHopsTraceHop) GetId() string { return v.Id }
-
-// GetParentID returns RuntimeTraceDetailRequestsTraceRequestHopsTraceHop.ParentID, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetailRequestsTraceRequestHopsTraceHop) GetParentID() *string { return v.ParentID }
-
-// GetLinkID returns RuntimeTraceDetailRequestsTraceRequestHopsTraceHop.LinkID, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetailRequestsTraceRequestHopsTraceHop) GetLinkID() string { return v.LinkID }
-
-// GetActionID returns RuntimeTraceDetailRequestsTraceRequestHopsTraceHop.ActionID, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetailRequestsTraceRequestHopsTraceHop) GetActionID() string { return v.ActionID }
-
-// GetCreatedAt returns RuntimeTraceDetailRequestsTraceRequestHopsTraceHop.CreatedAt, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetailRequestsTraceRequestHopsTraceHop) GetCreatedAt() string {
-	return v.CreatedAt
-}
-
-// GetMessages returns RuntimeTraceDetailRequestsTraceRequestHopsTraceHop.Messages, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceDetailRequestsTraceRequestHopsTraceHop) GetMessages() []RuntimeTraceMessage {
-	return v.Messages
-}
 
 // RuntimeTraceMessage includes the GraphQL fields of TraceMessage requested by the fragment RuntimeTraceMessage.
 type RuntimeTraceMessage struct {
@@ -16604,13 +16667,80 @@ func (v *RuntimeTraceModel) GetTokensReasoning() *int { return v.TokensReasoning
 // GetCostTotal returns RuntimeTraceModel.CostTotal, and is useful for accessing the field via an interface.
 func (v *RuntimeTraceModel) GetCostTotal() *float64 { return v.CostTotal }
 
+// RuntimeTraceRequestsResponse is returned by RuntimeTraceRequests on success.
+type RuntimeTraceRequestsResponse struct {
+	Trace RuntimeTraceRequestsTrace `json:"trace"`
+}
+
+// GetTrace returns RuntimeTraceRequestsResponse.Trace, and is useful for accessing the field via an interface.
+func (v *RuntimeTraceRequestsResponse) GetTrace() RuntimeTraceRequestsTrace { return v.Trace }
+
+// RuntimeTraceRequestsTrace includes the requested fields of the GraphQL type Trace.
+type RuntimeTraceRequestsTrace struct {
+	RequestSummaries RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnection `json:"requestSummaries"`
+}
+
+// GetRequestSummaries returns RuntimeTraceRequestsTrace.RequestSummaries, and is useful for accessing the field via an interface.
+func (v *RuntimeTraceRequestsTrace) GetRequestSummaries() RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnection {
+	return v.RequestSummaries
+}
+
+// RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnection includes the requested fields of the GraphQL type TraceRequestSummaryConnection.
+type RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnection struct {
+	TotalCount int                                                                                                  `json:"totalCount"`
+	PageInfo   RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionPageInfo                       `json:"pageInfo"`
+	Edges      []RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionEdgesTraceRequestSummaryEdge `json:"edges"`
+}
+
+// GetTotalCount returns RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnection.TotalCount, and is useful for accessing the field via an interface.
+func (v *RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnection) GetTotalCount() int {
+	return v.TotalCount
+}
+
+// GetPageInfo returns RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnection.PageInfo, and is useful for accessing the field via an interface.
+func (v *RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnection) GetPageInfo() RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionPageInfo {
+	return v.PageInfo
+}
+
+// GetEdges returns RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnection.Edges, and is useful for accessing the field via an interface.
+func (v *RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnection) GetEdges() []RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionEdgesTraceRequestSummaryEdge {
+	return v.Edges
+}
+
+// RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionEdgesTraceRequestSummaryEdge includes the requested fields of the GraphQL type TraceRequestSummaryEdge.
+type RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionEdgesTraceRequestSummaryEdge struct {
+	Node RuntimeRequestSummary `json:"node"`
+}
+
+// GetNode returns RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionEdgesTraceRequestSummaryEdge.Node, and is useful for accessing the field via an interface.
+func (v *RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionEdgesTraceRequestSummaryEdge) GetNode() RuntimeRequestSummary {
+	return v.Node
+}
+
+// RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
+type RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionPageInfo struct {
+	HasNextPage bool    `json:"hasNextPage"`
+	EndCursor   *string `json:"endCursor"`
+}
+
+// GetHasNextPage returns RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionPageInfo.HasNextPage, and is useful for accessing the field via an interface.
+func (v *RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionPageInfo) GetHasNextPage() bool {
+	return v.HasNextPage
+}
+
+// GetEndCursor returns RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionPageInfo.EndCursor, and is useful for accessing the field via an interface.
+func (v *RuntimeTraceRequestsTraceRequestSummariesTraceRequestSummaryConnectionPageInfo) GetEndCursor() *string {
+	return v.EndCursor
+}
+
 // RuntimeTraceSummary includes the GraphQL fields of Trace requested by the fragment RuntimeTraceSummary.
 type RuntimeTraceSummary struct {
-	Id             string                                    `json:"id"`
-	ConversationID string                                    `json:"conversationID"`
-	CreatedAt      string                                    `json:"createdAt"`
-	MeshSnapshot   RuntimeTraceSummaryMeshSnapshot           `json:"meshSnapshot"`
-	Requests       []RuntimeTraceSummaryRequestsTraceRequest `json:"requests"`
+	Id               string                                                           `json:"id"`
+	ConversationID   string                                                           `json:"conversationID"`
+	CreatedAt        string                                                           `json:"createdAt"`
+	MeshSnapshot     RuntimeTraceSummaryMeshSnapshot                                  `json:"meshSnapshot"`
+	RequestSummaries RuntimeTraceSummaryRequestSummariesTraceRequestSummaryConnection `json:"requestSummaries"`
+	CostTotal        *float64                                                         `json:"costTotal"`
 }
 
 // GetId returns RuntimeTraceSummary.Id, and is useful for accessing the field via an interface.
@@ -16627,10 +16757,13 @@ func (v *RuntimeTraceSummary) GetMeshSnapshot() RuntimeTraceSummaryMeshSnapshot 
 	return v.MeshSnapshot
 }
 
-// GetRequests returns RuntimeTraceSummary.Requests, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceSummary) GetRequests() []RuntimeTraceSummaryRequestsTraceRequest {
-	return v.Requests
+// GetRequestSummaries returns RuntimeTraceSummary.RequestSummaries, and is useful for accessing the field via an interface.
+func (v *RuntimeTraceSummary) GetRequestSummaries() RuntimeTraceSummaryRequestSummariesTraceRequestSummaryConnection {
+	return v.RequestSummaries
 }
+
+// GetCostTotal returns RuntimeTraceSummary.CostTotal, and is useful for accessing the field via an interface.
+func (v *RuntimeTraceSummary) GetCostTotal() *float64 { return v.CostTotal }
 
 // RuntimeTraceSummaryMeshSnapshot includes the requested fields of the GraphQL type MeshSnapshot.
 type RuntimeTraceSummaryMeshSnapshot struct {
@@ -16652,27 +16785,15 @@ func (v *RuntimeTraceSummaryMeshSnapshot) GetVersionID() string { return v.Versi
 // GetVersionOrdinal returns RuntimeTraceSummaryMeshSnapshot.VersionOrdinal, and is useful for accessing the field via an interface.
 func (v *RuntimeTraceSummaryMeshSnapshot) GetVersionOrdinal() int { return v.VersionOrdinal }
 
-// RuntimeTraceSummaryRequestsTraceRequest includes the requested fields of the GraphQL type TraceRequest.
-type RuntimeTraceSummaryRequestsTraceRequest struct {
-	Id                    string         `json:"id"`
-	ConversationRequestID string         `json:"conversationRequestID"`
-	CreatedAt             string         `json:"createdAt"`
-	Status                *RequestStatus `json:"status"`
+// RuntimeTraceSummaryRequestSummariesTraceRequestSummaryConnection includes the requested fields of the GraphQL type TraceRequestSummaryConnection.
+type RuntimeTraceSummaryRequestSummariesTraceRequestSummaryConnection struct {
+	TotalCount int `json:"totalCount"`
 }
 
-// GetId returns RuntimeTraceSummaryRequestsTraceRequest.Id, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceSummaryRequestsTraceRequest) GetId() string { return v.Id }
-
-// GetConversationRequestID returns RuntimeTraceSummaryRequestsTraceRequest.ConversationRequestID, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceSummaryRequestsTraceRequest) GetConversationRequestID() string {
-	return v.ConversationRequestID
+// GetTotalCount returns RuntimeTraceSummaryRequestSummariesTraceRequestSummaryConnection.TotalCount, and is useful for accessing the field via an interface.
+func (v *RuntimeTraceSummaryRequestSummariesTraceRequestSummaryConnection) GetTotalCount() int {
+	return v.TotalCount
 }
-
-// GetCreatedAt returns RuntimeTraceSummaryRequestsTraceRequest.CreatedAt, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceSummaryRequestsTraceRequest) GetCreatedAt() string { return v.CreatedAt }
-
-// GetStatus returns RuntimeTraceSummaryRequestsTraceRequest.Status, and is useful for accessing the field via an interface.
-func (v *RuntimeTraceSummaryRequestsTraceRequest) GetStatus() *RequestStatus { return v.Status }
 
 // ScoreExampleDetails includes the GraphQL fields of ScoreExample requested by the fragment ScoreExampleDetails.
 type ScoreExampleDetails struct {
@@ -18511,7 +18632,8 @@ type TraceFilter struct {
 	// Traces created at or before this time.
 	CreatedBefore *string `json:"createdBefore,omitempty"`
 	// Traces with a request in this status: ACTIVE for requests still running or
-	// waiting on the user, CANCELLED for cancelled ones, COMPLETE for finished ones.
+	// waiting on the user, CANCELLED for cancelled ones, COMPLETE for finished ones,
+	// FAILED for ones that ended with an error.
 	Status *RequestStatus `json:"status,omitempty"`
 }
 
@@ -18556,8 +18678,10 @@ func (v *UnsavedModelProviderCredentials) GetProviderConfig() *ModelProviderConf
 }
 
 type UpdateEvalMeshMonitor struct {
-	ModelSetID *string  `json:"modelSetID,omitempty"`
-	Enabled    *bool    `json:"enabled,omitempty"`
+	ModelSetID *string `json:"modelSetID,omitempty"`
+	Enabled    *bool   `json:"enabled,omitempty"`
+	// The share of requests to evaluate, from 0 to 1. It must be 0.5 if the
+	// organization's plan doesn't let it set the rate.
 	SampleRate *float64 `json:"sampleRate,omitempty"`
 }
 
@@ -19268,11 +19392,11 @@ func (v *__CreateModelSetInput) GetInput() *NewModelSet { return v.Input }
 
 // __CreateRubricInput is used internally by genqlient
 type __CreateRubricInput struct {
-	Input NewRubric `json:"input"`
+	Input *NewRubric `json:"input"`
 }
 
 // GetInput returns __CreateRubricInput.Input, and is useful for accessing the field via an interface.
-func (v *__CreateRubricInput) GetInput() NewRubric { return v.Input }
+func (v *__CreateRubricInput) GetInput() *NewRubric { return v.Input }
 
 // __CreateSkillInput is used internally by genqlient
 type __CreateSkillInput struct {
@@ -19492,11 +19616,11 @@ func (v *__EnterpriseCreateMonitorInput) GetInput() NewEvalMeshMonitor { return 
 
 // __EnterpriseCreateRubricInput is used internally by genqlient
 type __EnterpriseCreateRubricInput struct {
-	Input NewRubric `json:"input"`
+	Input *NewRubric `json:"input"`
 }
 
 // GetInput returns __EnterpriseCreateRubricInput.Input, and is useful for accessing the field via an interface.
-func (v *__EnterpriseCreateRubricInput) GetInput() NewRubric { return v.Input }
+func (v *__EnterpriseCreateRubricInput) GetInput() *NewRubric { return v.Input }
 
 // __EnterpriseCreateScheduleInput is used internally by genqlient
 type __EnterpriseCreateScheduleInput struct {
@@ -21176,6 +21300,28 @@ func (v *__RuntimeGetTraceInput) GetId() *string { return v.Id }
 // GetConversationID returns __RuntimeGetTraceInput.ConversationID, and is useful for accessing the field via an interface.
 func (v *__RuntimeGetTraceInput) GetConversationID() *string { return v.ConversationID }
 
+// __RuntimeGetTraceRequestInput is used internally by genqlient
+type __RuntimeGetTraceRequestInput struct {
+	TraceID               string  `json:"traceID"`
+	Index                 *int    `json:"index,omitempty"`
+	RequestID             *string `json:"requestID,omitempty"`
+	ConversationRequestID *string `json:"conversationRequestID,omitempty"`
+}
+
+// GetTraceID returns __RuntimeGetTraceRequestInput.TraceID, and is useful for accessing the field via an interface.
+func (v *__RuntimeGetTraceRequestInput) GetTraceID() string { return v.TraceID }
+
+// GetIndex returns __RuntimeGetTraceRequestInput.Index, and is useful for accessing the field via an interface.
+func (v *__RuntimeGetTraceRequestInput) GetIndex() *int { return v.Index }
+
+// GetRequestID returns __RuntimeGetTraceRequestInput.RequestID, and is useful for accessing the field via an interface.
+func (v *__RuntimeGetTraceRequestInput) GetRequestID() *string { return v.RequestID }
+
+// GetConversationRequestID returns __RuntimeGetTraceRequestInput.ConversationRequestID, and is useful for accessing the field via an interface.
+func (v *__RuntimeGetTraceRequestInput) GetConversationRequestID() *string {
+	return v.ConversationRequestID
+}
+
 // __RuntimeListTracesInput is used internally by genqlient
 type __RuntimeListTracesInput struct {
 	First  int          `json:"first"`
@@ -21195,6 +21341,30 @@ func (v *__RuntimeListTracesInput) GetQuery() *string { return v.Query }
 
 // GetFilter returns __RuntimeListTracesInput.Filter, and is useful for accessing the field via an interface.
 func (v *__RuntimeListTracesInput) GetFilter() *TraceFilter { return v.Filter }
+
+// __RuntimeResolveTraceInput is used internally by genqlient
+type __RuntimeResolveTraceInput struct {
+	Id             *string `json:"id,omitempty"`
+	ConversationID *string `json:"conversationID,omitempty"`
+}
+
+// GetId returns __RuntimeResolveTraceInput.Id, and is useful for accessing the field via an interface.
+func (v *__RuntimeResolveTraceInput) GetId() *string { return v.Id }
+
+// GetConversationID returns __RuntimeResolveTraceInput.ConversationID, and is useful for accessing the field via an interface.
+func (v *__RuntimeResolveTraceInput) GetConversationID() *string { return v.ConversationID }
+
+// __RuntimeTraceRequestsInput is used internally by genqlient
+type __RuntimeTraceRequestsInput struct {
+	Id    string  `json:"id"`
+	After *string `json:"after,omitempty"`
+}
+
+// GetId returns __RuntimeTraceRequestsInput.Id, and is useful for accessing the field via an interface.
+func (v *__RuntimeTraceRequestsInput) GetId() string { return v.Id }
+
+// GetAfter returns __RuntimeTraceRequestsInput.After, and is useful for accessing the field via an interface.
+func (v *__RuntimeTraceRequestsInput) GetAfter() *string { return v.After }
 
 // __SearchJudgeMetricsInput is used internally by genqlient
 type __SearchJudgeMetricsInput struct {
@@ -24433,7 +24603,7 @@ fragment RubricDetails on Rubric {
 func CreateRubric(
 	ctx_ context.Context,
 	client_ graphql.Client,
-	input NewRubric,
+	input *NewRubric,
 ) (data_ *CreateRubricResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "CreateRubric",
@@ -25420,6 +25590,7 @@ fragment EnterpriseRubric on Rubric {
 			complexity
 			inputValues
 			judgeWeight: weight
+			tags
 		}
 		... on RubricComputedMetric {
 			computedEntryID: id
@@ -25431,6 +25602,7 @@ fragment EnterpriseRubric on Rubric {
 			scoreCeiling
 			lowerIsBetter
 			computedWeight: weight
+			tags
 		}
 	}
 }
@@ -25439,7 +25611,7 @@ fragment EnterpriseRubric on Rubric {
 func EnterpriseCreateRubric(
 	ctx_ context.Context,
 	client_ graphql.Client,
-	input NewRubric,
+	input *NewRubric,
 ) (data_ *EnterpriseCreateRubricResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "EnterpriseCreateRubric",
@@ -26121,6 +26293,7 @@ fragment EnterpriseRubric on Rubric {
 			complexity
 			inputValues
 			judgeWeight: weight
+			tags
 		}
 		... on RubricComputedMetric {
 			computedEntryID: id
@@ -26132,6 +26305,7 @@ fragment EnterpriseRubric on Rubric {
 			scoreCeiling
 			lowerIsBetter
 			computedWeight: weight
+			tags
 		}
 	}
 }
@@ -26571,6 +26745,7 @@ fragment EnterpriseRubric on Rubric {
 			complexity
 			inputValues
 			judgeWeight: weight
+			tags
 		}
 		... on RubricComputedMetric {
 			computedEntryID: id
@@ -26582,6 +26757,7 @@ fragment EnterpriseRubric on Rubric {
 			scoreCeiling
 			lowerIsBetter
 			computedWeight: weight
+			tags
 		}
 	}
 }
@@ -26833,6 +27009,7 @@ fragment EnterpriseRubric on Rubric {
 			complexity
 			inputValues
 			judgeWeight: weight
+			tags
 		}
 		... on RubricComputedMetric {
 			computedEntryID: id
@@ -26844,6 +27021,7 @@ fragment EnterpriseRubric on Rubric {
 			scoreCeiling
 			lowerIsBetter
 			computedWeight: weight
+			tags
 		}
 	}
 }
@@ -33149,23 +33327,74 @@ fragment RuntimeTraceDetail on Trace {
 			toAgentID
 		}
 	}
-	requests {
+	costTotal
+}
+`
+
+func RuntimeGetTrace(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	id *string,
+	conversationID *string,
+) (data_ *RuntimeGetTraceResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RuntimeGetTrace",
+		Query:  RuntimeGetTrace_Operation,
+		Variables: &__RuntimeGetTraceInput{
+			Id:             id,
+			ConversationID: conversationID,
+		},
+	}
+
+	data_ = &RuntimeGetTraceResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by RuntimeGetTraceRequest.
+const RuntimeGetTraceRequest_Operation = `
+query RuntimeGetTraceRequest ($traceID: TraceID!, $index: Int, $requestID: TraceRequestID, $conversationRequestID: String) {
+	traceRequest(traceID: $traceID, index: $index, requestID: $requestID, conversationRequestID: $conversationRequestID) {
+		... RuntimeRequestDetail
+	}
+}
+fragment RuntimeRequestDetail on TraceRequest {
+	id
+	conversationRequestID
+	createdAt
+	status
+	statusData
+	durationMs
+	costTotal
+	tokens {
+		... RuntimeTokens
+	}
+	hops {
 		id
-		conversationRequestID
+		parentID
+		linkID
+		actionID
 		createdAt
-		status
-		statusData
-		hops {
-			id
-			parentID
-			linkID
-			actionID
-			createdAt
-			messages {
-				... RuntimeTraceMessage
-			}
+		messages {
+			... RuntimeTraceMessage
 		}
 	}
+}
+fragment RuntimeTokens on Tokens {
+	input
+	output
+	total
+	uncached
+	cacheRead
+	cacheWrite
+	reasoning
 }
 fragment RuntimeTraceMessage on TraceMessage {
 	id
@@ -33210,22 +33439,26 @@ fragment RuntimeTraceModel on TraceModel {
 }
 `
 
-func RuntimeGetTrace(
+func RuntimeGetTraceRequest(
 	ctx_ context.Context,
 	client_ graphql.Client,
-	id *string,
-	conversationID *string,
-) (data_ *RuntimeGetTraceResponse, err_ error) {
+	traceID string,
+	index *int,
+	requestID *string,
+	conversationRequestID *string,
+) (data_ *RuntimeGetTraceRequestResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "RuntimeGetTrace",
-		Query:  RuntimeGetTrace_Operation,
-		Variables: &__RuntimeGetTraceInput{
-			Id:             id,
-			ConversationID: conversationID,
+		OpName: "RuntimeGetTraceRequest",
+		Query:  RuntimeGetTraceRequest_Operation,
+		Variables: &__RuntimeGetTraceRequestInput{
+			TraceID:               traceID,
+			Index:                 index,
+			RequestID:             requestID,
+			ConversationRequestID: conversationRequestID,
 		},
 	}
 
-	data_ = &RuntimeGetTraceResponse{}
+	data_ = &RuntimeGetTraceRequestResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -33262,12 +33495,10 @@ fragment RuntimeTraceSummary on Trace {
 		versionID
 		versionOrdinal
 	}
-	requests {
-		id
-		conversationRequestID
-		createdAt
-		status
+	requestSummaries(first: 1) {
+		totalCount
 	}
+	costTotal
 }
 `
 
@@ -33291,6 +33522,111 @@ func RuntimeListTraces(
 	}
 
 	data_ = &RuntimeListTracesResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by RuntimeResolveTrace.
+const RuntimeResolveTrace_Operation = `
+query RuntimeResolveTrace ($id: TraceID, $conversationID: String) {
+	trace(id: $id, conversationID: $conversationID) {
+		id
+	}
+}
+`
+
+func RuntimeResolveTrace(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	id *string,
+	conversationID *string,
+) (data_ *RuntimeResolveTraceResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RuntimeResolveTrace",
+		Query:  RuntimeResolveTrace_Operation,
+		Variables: &__RuntimeResolveTraceInput{
+			Id:             id,
+			ConversationID: conversationID,
+		},
+	}
+
+	data_ = &RuntimeResolveTraceResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by RuntimeTraceRequests.
+const RuntimeTraceRequests_Operation = `
+query RuntimeTraceRequests ($id: TraceID!, $after: String) {
+	trace(id: $id) {
+		requestSummaries(first: 50, after: $after) {
+			totalCount
+			pageInfo {
+				hasNextPage
+				endCursor
+			}
+			edges {
+				node {
+					... RuntimeRequestSummary
+				}
+			}
+		}
+	}
+}
+fragment RuntimeRequestSummary on TraceRequestSummary {
+	id
+	conversationRequestID
+	createdAt
+	status
+	statusData
+	index
+	durationMs
+	costTotal
+	tokens {
+		... RuntimeTokens
+	}
+}
+fragment RuntimeTokens on Tokens {
+	input
+	output
+	total
+	uncached
+	cacheRead
+	cacheWrite
+	reasoning
+}
+`
+
+func RuntimeTraceRequests(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	id string,
+	after *string,
+) (data_ *RuntimeTraceRequestsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RuntimeTraceRequests",
+		Query:  RuntimeTraceRequests_Operation,
+		Variables: &__RuntimeTraceRequestsInput{
+			Id:    id,
+			After: after,
+		},
+	}
+
+	data_ = &RuntimeTraceRequestsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

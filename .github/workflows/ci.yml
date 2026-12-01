@@ -148,3 +148,50 @@ jobs:
 
           gh release upload "$RELEASE_TAG" dist/*.tar.gz dist/*.zip dist/checksums.txt --clobber
           gh release edit "$RELEASE_TAG" --draft=false "${release_flags[@]}"
+
+  homebrew:
+    name: Update Homebrew tap
+    needs: release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Generate Homebrew app token
+        uses: actions/create-github-app-token@v3
+        id: homebrew-token
+        with:
+          client-id: ${{ vars.HOMEBREW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.HOMEBREW_APP_PRIVATE_KEY }}
+          owner: partite-ai
+          repositories: homebrew-tap
+          permission-contents: write
+      - name: Check out Homebrew tap
+        uses: actions/checkout@v7
+        with:
+          repository: partite-ai/homebrew-tap
+          token: ${{ steps.homebrew-token.outputs.token }}
+          path: homebrew-tap
+      - name: Download release checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: gh release download "$RELEASE_TAG" --pattern checksums.txt --dir release
+      - name: Update formula
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 scripts/update-homebrew.py "$RELEASE_TAG" release/checksums.txt homebrew-tap/Formula/partite.rb
+          cd homebrew-tap
+          if git diff --quiet -- Formula/partite.rb && test -z "$(git ls-files --others --exclude-standard Formula/partite.rb)"; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/partite.rb
+          git commit -m "partite $RELEASE_TAG"
+          git push

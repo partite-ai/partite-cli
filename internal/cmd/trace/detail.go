@@ -37,6 +37,10 @@ type Usage struct {
 }
 
 type Request struct {
+	TraceID    string          `json:"trace_id"`
+	DurationMs *float64        `json:"duration_ms,omitempty"`
+	Cost       *float64        `json:"cost,omitempty"`
+	Tokens     *Tokens         `json:"tokens,omitempty"`
 	ID         string          `json:"id"`
 	RequestID  string          `json:"request_id"`
 	CreatedAt  string          `json:"created_at"`
@@ -112,7 +116,7 @@ func (u *Usage) add(m *ModelCall) {
 	u.Cost += cmdutil.Deref(m.Cost)
 }
 
-func fromAPI(t gql.RuntimeTraceDetail) Trace {
+func fromAPI(t gql.RuntimeTraceDetail, r gql.RuntimeRequestDetail) Trace {
 	snap := t.MeshSnapshot
 	agents := map[string]string{}
 	for _, a := range snap.Agents {
@@ -132,37 +136,35 @@ func fromAPI(t gql.RuntimeTraceDetail) Trace {
 		ConversationID: t.ConversationID,
 		CreatedAt:      t.CreatedAt,
 		Mesh:           Mesh{ID: snap.Id, Name: snap.Name, VersionID: snap.VersionID, VersionOrdinal: snap.VersionOrdinal, ModelSet: cmdutil.Deref(snap.ModelSetName)},
-		Requests:       make([]Request, len(t.Requests)),
+		Requests:       make([]Request, 1),
 	}
-	for i, r := range t.Requests {
-		req := Request{ID: r.Id, RequestID: r.ConversationRequestID, CreatedAt: r.CreatedAt, Status: status(r.Status), StatusData: jsonOrNil(r.StatusData), Hops: make([]Hop, len(r.Hops))}
-		for j, h := range r.Hops {
-			// Hops record links as input:<id> or link:<id>, and the hop that
-			// starts a request as start.
-			_, ref, found := strings.Cut(h.LinkID, ":")
-			if !found {
-				ref = h.LinkID
-			}
-			rt, ok := routes[ref]
-			switch {
-			case h.LinkID == "start":
-				rt = route{"request", ""}
-			case !ok:
-				rt = route{h.LinkID, ""}
-			}
-			hop := Hop{ID: h.Id, ParentID: cmdutil.Deref(h.ParentID), Agent: rt.agent, Via: rt.via, LinkID: h.LinkID, ActionID: h.ActionID, CreatedAt: h.CreatedAt, Messages: make([]Message, len(h.Messages))}
-			for k, m := range h.Messages {
-				msg := messageFromAPI(m)
-				if msg.Model != nil {
-					req.Usage.add(msg.Model)
-					out.Usage.add(msg.Model)
-				}
-				hop.Messages[k] = msg
-			}
-			req.Hops[j] = hop
+	req := Request{TraceID: t.Id, DurationMs: r.DurationMs, Cost: r.CostTotal, Tokens: tokensFromAPI(r.Tokens), ID: r.Id, RequestID: r.ConversationRequestID, CreatedAt: r.CreatedAt, Status: status(r.Status), StatusData: jsonOrNil(r.StatusData), Hops: make([]Hop, len(r.Hops))}
+	for j, h := range r.Hops {
+		// Hops record links as input:<id> or link:<id>, and the hop that
+		// starts a request as start.
+		_, ref, found := strings.Cut(h.LinkID, ":")
+		if !found {
+			ref = h.LinkID
 		}
-		out.Requests[i] = req
+		rt, ok := routes[ref]
+		switch {
+		case h.LinkID == "start":
+			rt = route{"request", ""}
+		case !ok:
+			rt = route{h.LinkID, ""}
+		}
+		hop := Hop{ID: h.Id, ParentID: cmdutil.Deref(h.ParentID), Agent: rt.agent, Via: rt.via, LinkID: h.LinkID, ActionID: h.ActionID, CreatedAt: h.CreatedAt, Messages: make([]Message, len(h.Messages))}
+		for k, m := range h.Messages {
+			msg := messageFromAPI(m)
+			if msg.Model != nil {
+				req.Usage.add(msg.Model)
+				out.Usage.add(msg.Model)
+			}
+			hop.Messages[k] = msg
+		}
+		req.Hops[j] = hop
 	}
+	out.Requests[0] = req
 	return out
 }
 
@@ -301,16 +303,16 @@ func writeTree(w io.Writer, style convui.Style, t Trace, full bool) {
 		{Label: "Mesh", Value: fmt.Sprintf("%s, version %d (%s)", t.Mesh.Name, t.Mesh.VersionOrdinal, t.Mesh.ID)},
 		{Label: "Model set", Value: t.Mesh.ModelSet},
 		{Label: "Created", Value: cmdutil.FormatTime(t.CreatedAt)},
-		{Label: "Usage", Value: t.Usage.String()},
+		{Label: "Request usage", Value: t.Usage.String()},
 	}
 	for _, f := range fields {
 		if f.Value != "" {
 			fmt.Fprintf(w, "  %-13s %s\n", f.Label+":", f.Value)
 		}
 	}
-	for i, r := range t.Requests {
+	for _, r := range t.Requests {
 		fmt.Fprintln(w)
-		head := fmt.Sprintf("Request %d  %s  %s  %s", i+1, r.RequestID, r.Status, cmdutil.FormatTime(r.CreatedAt))
+		head := fmt.Sprintf("Request %s  %s  %s  %s", r.ID, r.RequestID, r.Status, cmdutil.FormatTime(r.CreatedAt))
 		fmt.Fprintln(w, style.Bold(head))
 		if r.Usage.ModelCalls > 0 {
 			fmt.Fprintln(w, style.Dim("  "+r.Usage.String()))

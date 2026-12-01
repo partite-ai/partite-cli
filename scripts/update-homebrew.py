@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Generate the Homebrew formula from a published release's checksums."""
+import pathlib
+import re
+import sys
+
+if len(sys.argv) != 4:
+    sys.exit('usage: update-homebrew.py TAG CHECKSUMS OUTPUT')
+tag, checksums_path, output_path = sys.argv[1:]
+if not re.fullmatch(r'v\d+\.\d+\.\d+', tag):
+    sys.exit('Homebrew releases require a stable tag such as v0.1.0')
+checksums = {}
+for line in pathlib.Path(checksums_path).read_text().splitlines():
+    digest, name = line.split(maxsplit=1)
+    name = name.lstrip('*')
+    if not re.fullmatch(r'[0-9a-f]{64}', digest) or name in checksums:
+        sys.exit(f'invalid or duplicate checksum: {name}')
+    checksums[name] = digest
+platforms = ('darwin-arm64', 'darwin-amd64', 'linux-arm64', 'linux-amd64')
+for platform in platforms:
+    if f'partite-{platform}.tar.gz' not in checksums:
+        sys.exit(f'missing checksum for {platform}')
+
+def entry(platform):
+    name = f'partite-{platform}.tar.gz'
+    return f'url "https://github.com/partite-ai/cli/releases/download/{tag}/{name}"\n      sha256 "{checksums[name]}"'
+
+formula = f'''class Partite < Formula
+  desc "Command-line interface for Partite"
+  homepage "https://partite.ai"
+  version "{tag[1:]}"
+
+  on_macos do
+    on_arm do
+      {entry('darwin-arm64')}
+    end
+    on_intel do
+      {entry('darwin-amd64')}
+    end
+  end
+
+  on_linux do
+    on_arm do
+      {entry('linux-arm64')}
+    end
+    on_intel do
+      {entry('linux-amd64')}
+    end
+  end
+
+  def install
+    bin.install "partite"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{{bin}}/partite --version")
+  end
+end
+'''
+path = pathlib.Path(output_path)
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(formula)

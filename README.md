@@ -16,6 +16,12 @@ It is built to be used by people at a terminal and by agents and scripts:
 
 ## Install
 
+On macOS or Linux with Homebrew:
+
+    brew install partite-ai/tap/partite
+
+Or install with Go:
+
     go install github.com/partite-ai/partite-cli/cmd/partite@latest
 
 ## Log in
@@ -73,7 +79,8 @@ first. Another context can name its web app with
     partite run support --label v1 "My order is late"
     partite conversation intents rcnv_...    # what the conversation accepts
     partite chat support --label v1          # an interactive conversation
-    partite trace get rcnv_...               # what happened, step by step
+    partite trace get rcnv_...               # request summaries, tokens and cost
+    partite trace request get rcnv_... 0     # what happened in the first request
     partite trace view rcnv_...              # the same in the web app (cloud)
 
     # Move it to terraform (enterprise)
@@ -140,6 +147,24 @@ Login uses Kinde's device authorization flow (RFC 8628) at
 opens the login page with a code filled in and waits for you to approve it. It
 does not run a local web server.
 
+## Target rubric metrics to agents
+
+Use `partite eval rubric get RUBRIC -o yaml` to save a rubric, then edit and apply the file. Add `tags` to a judge or computed metric assignment:
+
+```yaml
+name: support-quality
+metrics:
+  - computed_metric_key: latency_ms
+    tags:
+      - name: role
+        value: reviewer
+      - name: role
+        value: planner
+```
+
+A metric runs for an eligible agent if any tag matches both name and value exactly. Matching is case-sensitive. An empty list applies the metric without a tag restriction. Request-scoped judges ignore these tags.
+
+For an existing metric, omit `tags` to keep its tags. Use `tags: []` or `tags: null` to clear them. Supply a list to replace them. Apply the file with `partite eval rubric apply -f rubric.yaml`.
 ## Development
 
     GOWORK=off go build ./... && GOWORK=off go test ./...
@@ -188,6 +213,8 @@ repository, use an authenticated GitHub CLI session:
 gh release download --repo partite-ai/cli \
   --pattern partite-linux-arm64.tar.gz --pattern checksums.txt --dir ./download
 ```
+
+Stable releases also update `partite-ai/homebrew-tap` with the archive checksums.
 
 The workflow does not create installers or sign binaries.
 

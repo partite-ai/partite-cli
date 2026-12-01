@@ -17,11 +17,14 @@ func loadTrace(t *testing.T) Trace {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var raw gql.RuntimeTraceDetail
+	var raw struct {
+		gql.RuntimeTraceDetail
+		Requests []gql.RuntimeRequestDetail `json:"requests"`
+	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		t.Fatal(err)
 	}
-	return fromAPI(raw)
+	return fromAPI(raw.RuntimeTraceDetail, raw.Requests[0])
 }
 
 func TestFromAPI(t *testing.T) {
@@ -44,7 +47,7 @@ func TestWriteTree(t *testing.T) {
 	got := buf.String()
 	for _, want := range []string{
 		"Trace ttrc_11M9eWLV8nJiQ7h3cS73rhZu\n",
-		"  Usage:        3 model calls · 30 tokens in · 15 out\n",
+		"  Request usage: 3 model calls · 30 tokens in · 15 out\n",
 		"│ ▸ request\n",
 		`│ │ request  {"text":"colors fake-script:5ca1c5d447155619"}` + "\n",
 		"│ │ ▸ helper  (input chat)\n",
