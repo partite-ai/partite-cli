@@ -44,12 +44,8 @@ fragment RuntimeTraceSummary on Trace {
     versionID
     versionOrdinal
   }
-  requests {
-    id
-    conversationRequestID
-    createdAt
-    status
-  }
+  requestSummaries(first: 1) { totalCount }
+  costTotal
 }
 
 query RuntimeListTraces(
@@ -146,30 +142,69 @@ fragment RuntimeTraceDetail on Trace {
       toAgentID
     }
   }
-  requests {
-    id
-    conversationRequestID
-    createdAt
-    status
-    statusData
-    hops {
-      id
-      parentID
-      linkID
-      actionID
-      createdAt
-      # @genqlient(flatten: true)
-      messages {
-        ...RuntimeTraceMessage
-      }
-    }
-  }
+  costTotal
 }
 
 query RuntimeGetTrace($id: TraceID, $conversationID: String) {
   # @genqlient(flatten: true)
   trace(id: $id, conversationID: $conversationID) {
     ...RuntimeTraceDetail
+  }
+}
+
+query RuntimeResolveTrace($id: TraceID, $conversationID: String) {
+  trace(id: $id, conversationID: $conversationID) { id }
+}
+
+# @genqlient(typename: "RuntimeTokens")
+fragment RuntimeTokens on Tokens {
+  input output total uncached cacheRead cacheWrite reasoning
+}
+
+# @genqlient(typename: "RuntimeRequestSummary")
+fragment RuntimeRequestSummary on TraceRequestSummary {
+  id conversationRequestID createdAt status statusData index durationMs costTotal
+  # @genqlient(flatten: true)
+  tokens {
+    ...RuntimeTokens
+  }
+}
+
+query RuntimeTraceRequests($id: TraceID!, $after: String) {
+  trace(id: $id) {
+    requestSummaries(first: 50, after: $after) {
+      totalCount
+      pageInfo { hasNextPage endCursor }
+      edges {
+        # @genqlient(flatten: true)
+        node {
+          ...RuntimeRequestSummary
+        }
+      }
+    }
+  }
+}
+
+# @genqlient(typename: "RuntimeRequestDetail")
+fragment RuntimeRequestDetail on TraceRequest {
+  id conversationRequestID createdAt status statusData durationMs costTotal
+  # @genqlient(flatten: true)
+  tokens {
+    ...RuntimeTokens
+  }
+  hops {
+    id parentID linkID actionID createdAt
+    # @genqlient(flatten: true)
+    messages {
+      ...RuntimeTraceMessage
+    }
+  }
+}
+
+query RuntimeGetTraceRequest($traceID: TraceID!, $index: Int, $requestID: TraceRequestID, $conversationRequestID: String) {
+  # @genqlient(flatten: true)
+  traceRequest(traceID: $traceID, index: $index, requestID: $requestID, conversationRequestID: $conversationRequestID) {
+    ...RuntimeRequestDetail
   }
 }
 

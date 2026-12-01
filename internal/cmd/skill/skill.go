@@ -48,7 +48,9 @@ func fromAPI(d gql.SkillDetails) Skill {
 		UpdatedAt:    d.UpdatedAt,
 	}
 	for _, f := range d.Files {
-		s.Files[f.Path] = f.Content
+		if f.Content != nil {
+			s.Files[f.Path] = *f.Content
+		}
 	}
 	return s
 }
@@ -91,6 +93,11 @@ var Resource = &cmdutil.Resource[Skill]{
 		}
 		if resp.Skill == nil {
 			return Skill{}, cmdutil.NotFound("skill", id, "partite skill list")
+		}
+		for _, file := range resp.Skill.Files {
+			if file.Content == nil {
+				return Skill{}, fmt.Errorf("skill file %q is too large to read in this CLI", file.Path)
+			}
 		}
 		return fromAPI(*resp.Skill), nil
 	},

@@ -16,6 +16,12 @@ It is built to be used by people at a terminal and by agents and scripts:
 
 ## Install
 
+On macOS or Linux with Homebrew:
+
+    brew install partite-ai/tap/partite
+
+Or install with Go:
+
     go install github.com/partite-ai/partite-cli/cmd/partite@latest
 
 ## Log in
@@ -73,7 +79,8 @@ first. Another context can name its web app with
     partite run support --label v1 "My order is late"
     partite conversation intents rcnv_...    # what the conversation accepts
     partite chat support --label v1          # an interactive conversation
-    partite trace get rcnv_...               # what happened, step by step
+    partite trace get rcnv_...               # request summaries, tokens and cost
+    partite trace request get rcnv_... 0     # what happened in the first request
     partite trace view rcnv_...              # the same in the web app (cloud)
 
     # Move it to terraform (enterprise)
@@ -206,6 +213,8 @@ repository, use an authenticated GitHub CLI session:
 gh release download --repo partite-ai/cli \
   --pattern partite-linux-arm64.tar.gz --pattern checksums.txt --dir ./download
 ```
+
+Stable releases also update `partite-ai/homebrew-tap` with the archive checksums.
 
 The workflow does not create installers or sign binaries.
 
