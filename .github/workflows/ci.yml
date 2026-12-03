@@ -185,13 +185,13 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          python3 scripts/update-homebrew.py "$RELEASE_TAG" release/checksums.txt homebrew-tap/Formula/partite.rb
+          python3 scripts/update-homebrew.py "$RELEASE_TAG" release/checksums.txt homebrew-tap/Formula/cli.rb
           cd homebrew-tap
-          if git diff --quiet -- Formula/partite.rb && test -z "$(git ls-files --others --exclude-standard Formula/partite.rb)"; then
+          if git diff --quiet -- Formula/cli.rb && test -z "$(git ls-files --others --exclude-standard Formula/cli.rb)"; then
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Formula/partite.rb
+          git add Formula/cli.rb
           git commit -m "partite $RELEASE_TAG"
           git push

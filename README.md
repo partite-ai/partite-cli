@@ -18,7 +18,7 @@ It is built to be used by people at a terminal and by agents and scripts:
 
 On macOS or Linux with Homebrew:
 
-    brew install partite-ai/tap/partite
+    brew install partite-ai/tap/cli
 
 Or install with Go:
 
