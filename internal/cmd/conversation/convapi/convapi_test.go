@@ -337,12 +337,12 @@ func TestStartRequestFollowsThePostAndResumes(t *testing.T) {
 
 func TestStartConversationCannotResumeBeforeStarted(t *testing.T) {
 	s := &server{streams: []string{""}}
-	body := NewConversation{Target: Target{Mesh: &MeshTarget{ID: "cmsh_1", Draft: true}}, Input: json.RawMessage(`{}`)}
+	body := NewConversation{Target: Target{Mesh: &MeshTarget{ID: "cmsh_1", Latest: true}}, Input: json.RawMessage(`{}`)}
 	_, err := newClient(s).StartConversation(context.Background(), body, nil, &recorder{})
 	if !errors.Is(err, errCannotResume) {
 		t.Fatalf("err = %v, want errCannotResume", err)
 	}
-	if got := strings.Join(s.posts, ","); got != `/conversations {"mesh":{"id":"cmsh_1","draft":true},"input":{}}` {
+	if got := strings.Join(s.posts, ","); got != `/conversations {"mesh":{"id":"cmsh_1","latest":true},"input":{}}` {
 		t.Errorf("posts = %s", got)
 	}
 }

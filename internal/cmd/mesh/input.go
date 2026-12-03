@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/partite-ai/partite-cli/internal/cmdutil"
-	gql "github.com/partite-ai/partite-cli/internal/graphql"
 	"github.com/partite-ai/partite-cli/internal/output"
 	"github.com/spf13/cobra"
 )
@@ -33,26 +32,31 @@ func inputFields(in Input) []output.Field {
 		{Label: "Agent", Value: fmt.Sprintf("%s (%s)", agentLabel(in.agentName, in.AgentID, in.agentOrdinal), in.AgentID)},
 		{Label: "Agent version", Value: in.AgentVersionID},
 		{Label: "Responses", Value: strings.Join(rs, "\n")},
-		{Label: "Created", Value: in.CreatedAt},
-		{Label: "Updated", Value: in.UpdatedAt},
 	}
 }
 
-// meshInputs returns the mesh's id and the draft's inputs, each with MeshID set.
+// meshInputs returns the mesh's id and its latest version's inputs, each with
+// MeshID set.
 func meshInputs(ctx context.Context, app *cmdutil.App, ref string) (string, []Input, error) {
-	id, err := Meshes.Resolve(ctx, app, ref)
-	if err != nil {
-		return "", nil, err
-	}
-	m, err := Meshes.Get(ctx, app, id)
+	m, err := latestGraph(ctx, app, ref)
 	if err != nil {
 		return "", nil, err
 	}
 	inputs := deref(m.Inputs)
 	for i := range inputs {
-		inputs[i].MeshID = id
+		inputs[i].MeshID = m.ID
 	}
-	return id, inputs, nil
+	return m.ID, inputs, nil
+}
+
+// saveInputs saves a new version of the mesh with these inputs in place of
+// its latest version's, and the same links.
+func saveInputs(ctx context.Context, app *cmdutil.App, m Mesh, inputs []Input) (int, error) {
+	inputs, links, err := newAgentRefs(app).resolveGraph(ctx, m, inputs, deref(m.Links))
+	if err != nil {
+		return 0, err
+	}
+	return saveGraph(ctx, app, m.ID, inputs, links)
 }
 
 func findInput(inputs []Input, mesh, name string) (Input, error) {
@@ -88,7 +92,8 @@ the agent can send back to the caller, each with a JSON schema.
 A response's message_type is the JSON schema of an object, and each of its
 properties needs a description.
 
-Changes go to the mesh's draft version.`,
+Each add, update or remove saves a new version of the mesh, with the change
+made to its latest version. Older versions keep their inputs.`,
 	}
 	cmd.AddCommand(newInputList(app), newInputGet(app), newInputAdd(app), newInputUpdate(app), newInputRemove(app))
 	return cmd
@@ -135,9 +140,10 @@ func newInputAdd(app *cmdutil.App) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add <mesh> [name]",
 		Short: "Add an input to a mesh",
-		Long: `Add an input to a mesh's draft. Give the agent that takes requests with
---agent, or pin one of its versions with --agent-version; without a version
-the input uses the agent's latest version. Responses come from -f.`,
+		Long: `Add an input to a mesh, saving a new version of the mesh. Give the agent
+that takes requests with --agent, or pin one of its versions with
+--agent-version; without a version the input uses the agent's latest version.
+Responses come from -f.`,
 		Example: `  partite mesh input add support chat --agent triage -f input.yaml
   partite mesh input add support -f input.yaml
 
@@ -164,23 +170,21 @@ the input uses the agent's latest version. Responses come from -f.`,
 			if spec.Name == "" {
 				return cmdutil.UsageError("a name is required")
 			}
-			meshID, inputs, err := meshInputs(ctx, app, args[0])
+			m, err := latestGraph(ctx, app, args[0])
 			if err != nil {
 				return err
 			}
-			for _, in := range inputs {
+			for _, in := range deref(m.Inputs) {
 				if in.Name == spec.Name {
 					return cmdutil.Errorf(cmdutil.ExitConflict, "Change it with: partite mesh input update", "mesh %s already has an input named %s", args[0], spec.Name)
 				}
 			}
-			want, err := newAgentRefs(app).resolveInput(ctx, spec)
+			ordinal, err := saveInputs(ctx, app, m, append(append([]Input(nil), deref(m.Inputs)...), spec))
 			if err != nil {
 				return err
 			}
-			if err := addInput(ctx, app, meshID, want); err != nil {
-				return err
-			}
-			app.Printer().Done("Added input %s to mesh %s.", spec.Name, args[0])
+			meshID := m.ID
+			app.Printer().Done("Added input %s to mesh %s, as version %d.", spec.Name, args[0], ordinal)
 			if app.Format() == output.Table {
 				return nil
 			}
@@ -198,8 +202,8 @@ func newInputUpdate(app *cmdutil.App) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "update <mesh> <input>",
 		Short: "Change a mesh input's name, agent or responses",
-		Long: `Change one of a mesh's inputs. Only the flags you pass change. With -f, the
-file's responses replace the input's.
+		Long: `Change one of a mesh's inputs, saving a new version of the mesh. Only the
+flags you pass change. With -f, the file's responses replace the input's.
 
 --agent moves the input to another agent's latest version; --agent-version
 pins a version.`,
@@ -208,11 +212,12 @@ pins a version.`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			meshID, inputs, err := meshInputs(ctx, app, args[0])
+			m, err := latestGraph(ctx, app, args[0])
 			if err != nil {
 				return err
 			}
-			cur, err := findInput(inputs, args[0], args[1])
+			meshID := m.ID
+			cur, err := findInput(deref(m.Inputs), args[0], args[1])
 			if err != nil {
 				return err
 			}
@@ -244,19 +249,30 @@ pins a version.`,
 			if file == "" && !f.Changed("name") && !f.Changed("agent") && !f.Changed("agent-version") {
 				return cmdutil.UsageError("nothing to change; pass --name, --agent, --agent-version or -f")
 			}
+			// Without a new agent or version, the input keeps the version it has.
+			if want.AgentID == cur.AgentID && want.AgentVersionID == "" {
+				want.AgentVersionID = cur.AgentVersionID
+			}
+			var inputs []Input
+			for _, in := range deref(m.Inputs) {
+				if in.Name == cur.Name {
+					in = want
+				}
+				inputs = append(inputs, in)
+			}
 			refs := newAgentRefs(app)
-			want, err = refs.resolveInput(ctx, want)
+			inputs, links, err := refs.resolveGraph(ctx, m, inputs, deref(m.Links))
 			if err != nil {
 				return err
 			}
-			changed, err := changeInput(ctx, app, refs, meshID, cur, want)
-			if err != nil {
-				return err
-			}
-			if changed {
-				app.Printer().Done("Updated input %s.", want.Name)
-			} else {
+			if sameGraph(inputs, links, deref(m.Inputs), deref(m.Links)) {
 				app.Printer().Done("Input %s is already up to date.", want.Name)
+			} else {
+				ordinal, err := saveGraph(ctx, app, meshID, inputs, links)
+				if err != nil {
+					return err
+				}
+				app.Printer().Done("Updated input %s, as version %d of mesh %s.", want.Name, ordinal, args[0])
 			}
 			if app.Format() == output.Table {
 				return nil
@@ -276,32 +292,38 @@ func newInputRemove(app *cmdutil.App) *cobra.Command {
 		Use:     "remove <mesh> <input>...",
 		Aliases: []string{"rm", "delete"},
 		Short:   "Remove inputs from a mesh",
-		Args:    cobra.MinimumNArgs(2),
+		Long: `Remove inputs from a mesh, saving a new version of the mesh without them.
+A link whose agent no other input or link reaches must go too, or the save
+is refused.`,
+		Args: cobra.MinimumNArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			meshID, inputs, err := meshInputs(ctx, app, args[0])
+			m, err := latestGraph(ctx, app, args[0])
 			if err != nil {
 				return err
 			}
 			names := args[1:]
+			removed := map[string]bool{}
 			for _, n := range names {
-				if _, err := findInput(inputs, args[0], n); err != nil {
+				if _, err := findInput(deref(m.Inputs), args[0], n); err != nil {
 					return err
 				}
+				removed[n] = true
 			}
 			if err := app.Confirm(fmt.Sprintf("Remove %s from mesh %s: %s?", cmdutil.Plural(len(names), "input"), args[0], strings.Join(names, ", "))); err != nil {
 				return err
 			}
-			c, err := app.GQL()
+			var kept []Input
+			for _, in := range deref(m.Inputs) {
+				if !removed[in.Name] {
+					kept = append(kept, in)
+				}
+			}
+			ordinal, err := saveInputs(ctx, app, m, kept)
 			if err != nil {
 				return err
 			}
-			for _, n := range names {
-				if _, err := gql.DeleteInput(ctx, c, meshID, n); err != nil {
-					return err
-				}
-			}
-			app.Printer().Done("Removed %s from mesh %s.", cmdutil.Plural(len(names), "input"), args[0])
+			app.Printer().Done("Removed %s from mesh %s, as version %d.", cmdutil.Plural(len(names), "input"), args[0], ordinal)
 			if app.Format() != output.Table {
 				return app.Printer().Data(map[string]any{"removed": names})
 			}

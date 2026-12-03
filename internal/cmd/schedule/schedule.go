@@ -78,7 +78,7 @@ func target(s Schedule) string {
 	case s.MeshVersionLabel != "":
 		return s.MeshName + "@" + s.MeshVersionLabel
 	}
-	return s.MeshName + " (draft)"
+	return s.MeshName + " (latest)"
 }
 
 var resource = &cmdutil.Resource[Schedule]{
@@ -170,7 +170,7 @@ conversation takes:
 
   mesh_id                  the mesh to talk to (a name or id)
   mesh_version_label       run the version with this label; without it, the
-                           draft runs
+                           latest version runs
   route_id                 or run through a route of the mesh, which splits
                            traffic across versions (not with a label)
   input_name               the mesh input the request enters at
@@ -389,7 +389,7 @@ func addFlags(cmd *cobra.Command, s *Schedule, input *string, tags *[]string) {
 	f := cmd.Flags()
 	f.StringVar(&s.Description, "description", "", "description")
 	f.StringVar(&s.MeshID, "mesh", "", "mesh to start conversations with")
-	f.StringVar(&s.MeshVersionLabel, "label", "", "run the mesh version with this label (default: the draft)")
+	f.StringVar(&s.MeshVersionLabel, "label", "", "run the mesh version with this label (default: the latest version)")
 	f.StringVar(&s.RouteID, "route", "", "run through this route of the mesh instead of a label")
 	f.StringVar(&s.InputName, "input-name", "", "the mesh input the request enters at")
 	f.StringVar(input, "input", "", "the request as a JSON object; @file reads a file")

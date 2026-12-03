@@ -73,9 +73,9 @@ first. Another context can name its web app with
     partite agent create helper --task-instructions @instructions.md \
         --model-complexity medium --input-message-type @input.json
     partite mesh apply -f mesh.yaml          # the mesh with its inputs and links
-    partite mesh publish support --label v1
+    partite mesh label support v1
 
-    # Run it (a new conversation needs --label, --version, --route or --draft)
+    # Run it (a new conversation needs --label, --version, --route or --latest)
     partite run support --label v1 "My order is late"
     partite conversation intents rcnv_...    # what the conversation accepts
     partite chat support --label v1          # an interactive conversation

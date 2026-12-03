@@ -10,12 +10,9 @@ fragment MeshAgentVersionRef on AgentVersion {
 }
 
 fragment MeshLinkView on Link {
-  stableID
   name
   description
   transfersControl
-  createdAt
-  updatedAt
   fromAgentVersion {
     ...MeshAgentVersionRef
   }
@@ -31,8 +28,6 @@ fragment MeshLinkView on Link {
 
 fragment MeshInputView on Input {
   name
-  createdAt
-  updatedAt
   agentVersion {
     ...MeshAgentVersionRef
   }
@@ -50,8 +45,9 @@ fragment MeshView on Mesh {
   tags
   createdAt
   updatedAt
-  draftVersion {
+  latestVersion {
     id
+    ordinal
     modelSet {
       id
       name
@@ -115,7 +111,7 @@ fragment MeshVersionView on MeshVersion {
   mesh {
     id
     name
-    draftVersion {
+    latestVersion {
       id
     }
   }
@@ -156,45 +152,17 @@ mutation MeshVersionLabel($id: MeshVersionID!, $label: String!) {
   }
 }
 
-mutation MeshVersionMakeDraft($id: MeshVersionID!) {
-  makeDraftMeshVersion(meshVersionID: $id) {
-    id
-  }
-}
-
 mutation MeshVersionDelete($ids: [MeshVersionID!]!) {
   deleteMeshVersions(meshVersionIDs: $ids) {
     ids
   }
 }
 
-mutation MeshSetAgentVersion($meshId: MeshID!, $from: AgentVersionID!, $to: AgentVersionID!) {
-  updateMeshAgentVersion(meshID: $meshId, agentVersionID: $from, targetAgentVersionID: $to) {
+# Saves the graph or model set in input as a new version of the mesh.
+mutation MeshSaveVersion($meshId: MeshID!, $input: UpdateMesh!) {
+  updateMesh(meshID: $meshId, input: $input) {
     id
-  }
-}
-
-mutation MeshLinkAdd($meshId: MeshID!, $input: NewLink!) {
-  addMeshLink(meshID: $meshId, newLink: $input) {
-    stableID
-  }
-}
-
-mutation MeshLinkUpdate($stableId: LinkStableID!, $input: UpdateLink!) {
-  updateLinkByStableID(stableID: $stableId, input: $input) {
-    stableID
-  }
-}
-
-mutation MeshInputAdd($meshId: MeshID!, $input: NewInput!) {
-  addMeshInput(meshID: $meshId, input: $input) {
-    name
-  }
-}
-
-mutation MeshInputUpdate($meshId: MeshID!, $name: String!, $input: UpdateInput!) {
-  updateInput(meshID: $meshId, name: $name, input: $input) {
-    name
+    ordinal
   }
 }
 

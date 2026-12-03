@@ -2316,14 +2316,6 @@ func (v *CreateEvalMeshMonitorResponse) GetCreateEvalMeshMonitor() EvalMeshMonit
 	return v.CreateEvalMeshMonitor
 }
 
-// CreateInputResponse is returned by CreateInput on success.
-type CreateInputResponse struct {
-	AddMeshInput InputDetails `json:"addMeshInput"`
-}
-
-// GetAddMeshInput returns CreateInputResponse.AddMeshInput, and is useful for accessing the field via an interface.
-func (v *CreateInputResponse) GetAddMeshInput() InputDetails { return v.AddMeshInput }
-
 // CreateInstalledParticleResponse is returned by CreateInstalledParticle on success.
 type CreateInstalledParticleResponse struct {
 	// Create a new installed particle backed by the given artifact. Captures credentials inline if the artifact's manifest declares the credentials capability.
@@ -2344,15 +2336,6 @@ type CreateJudgeMetricResponse struct {
 func (v *CreateJudgeMetricResponse) GetCreateJudgeMetric() JudgeMetricDetails {
 	return v.CreateJudgeMetric
 }
-
-// CreateLinkResponse is returned by CreateLink on success.
-type CreateLinkResponse struct {
-	// Adds a link to the mesh's draft. An input has to reach the agent it starts at.
-	AddMeshLink LinkDetails `json:"addMeshLink"`
-}
-
-// GetAddMeshLink returns CreateLinkResponse.AddMeshLink, and is useful for accessing the field via an interface.
-func (v *CreateLinkResponse) GetAddMeshLink() LinkDetails { return v.AddMeshLink }
 
 // CreateMcpConnectionResponse is returned by CreateMcpConnection on success.
 type CreateMcpConnectionResponse struct {
@@ -2428,6 +2411,11 @@ func (v *CreateMemoryStoreResponse) GetCreateMemoryStore() MemoryStoreDetails {
 }
 
 // CreateMeshCreateMeshMeshVersion includes the requested fields of the GraphQL type MeshVersion.
+// The GraphQL type's documentation follows.
+//
+// A version of a mesh. Its model set, inputs and links never change once it is
+// saved: saving a mesh's model set or graph makes a new version. Only its label
+// can change.
 type CreateMeshCreateMeshMeshVersion struct {
 	Mesh MeshDetails `json:"mesh"`
 }
@@ -2437,6 +2425,7 @@ func (v *CreateMeshCreateMeshMeshVersion) GetMesh() MeshDetails { return v.Mesh 
 
 // CreateMeshResponse is returned by CreateMesh on success.
 type CreateMeshResponse struct {
+	// Creates a mesh, and returns its first version.
 	CreateMesh CreateMeshCreateMeshMeshVersion `json:"createMesh"`
 }
 
@@ -2659,26 +2648,6 @@ func (v *DeleteEvalMeshMonitorResponse) GetDeleteEvalMeshMonitor() DeleteEvalMes
 	return v.DeleteEvalMeshMonitor
 }
 
-// DeleteInputRemoveMeshInputDeleteResult includes the requested fields of the GraphQL type DeleteResult.
-type DeleteInputRemoveMeshInputDeleteResult struct {
-	Id string `json:"id"`
-}
-
-// GetId returns DeleteInputRemoveMeshInputDeleteResult.Id, and is useful for accessing the field via an interface.
-func (v *DeleteInputRemoveMeshInputDeleteResult) GetId() string { return v.Id }
-
-// DeleteInputResponse is returned by DeleteInput on success.
-type DeleteInputResponse struct {
-	// Removes an input of the mesh's draft, and every link that no other input
-	// reaches any more.
-	RemoveMeshInput DeleteInputRemoveMeshInputDeleteResult `json:"removeMeshInput"`
-}
-
-// GetRemoveMeshInput returns DeleteInputResponse.RemoveMeshInput, and is useful for accessing the field via an interface.
-func (v *DeleteInputResponse) GetRemoveMeshInput() DeleteInputRemoveMeshInputDeleteResult {
-	return v.RemoveMeshInput
-}
-
 // DeleteInstalledParticleDeleteInstalledParticlesDeleteResults includes the requested fields of the GraphQL type DeleteResults.
 type DeleteInstalledParticleDeleteInstalledParticlesDeleteResults struct {
 	Ids []string `json:"ids"`
@@ -2716,26 +2685,6 @@ type DeleteJudgeMetricResponse struct {
 // GetDeleteJudgeMetrics returns DeleteJudgeMetricResponse.DeleteJudgeMetrics, and is useful for accessing the field via an interface.
 func (v *DeleteJudgeMetricResponse) GetDeleteJudgeMetrics() DeleteJudgeMetricDeleteJudgeMetricsDeleteResults {
 	return v.DeleteJudgeMetrics
-}
-
-// DeleteLinkRemoveMeshLinkByStableIDDeleteResult includes the requested fields of the GraphQL type DeleteResult.
-type DeleteLinkRemoveMeshLinkByStableIDDeleteResult struct {
-	Id string `json:"id"`
-}
-
-// GetId returns DeleteLinkRemoveMeshLinkByStableIDDeleteResult.Id, and is useful for accessing the field via an interface.
-func (v *DeleteLinkRemoveMeshLinkByStableIDDeleteResult) GetId() string { return v.Id }
-
-// DeleteLinkResponse is returned by DeleteLink on success.
-type DeleteLinkResponse struct {
-	// Removes a link of a mesh draft, and every link that no input reaches any
-	// more.
-	RemoveMeshLinkByStableID DeleteLinkRemoveMeshLinkByStableIDDeleteResult `json:"removeMeshLinkByStableID"`
-}
-
-// GetRemoveMeshLinkByStableID returns DeleteLinkResponse.RemoveMeshLinkByStableID, and is useful for accessing the field via an interface.
-func (v *DeleteLinkResponse) GetRemoveMeshLinkByStableID() DeleteLinkRemoveMeshLinkByStableIDDeleteResult {
-	return v.RemoveMeshLinkByStableID
 }
 
 // DeleteMcpConnectionDeleteMcpConnectionsDeleteResults includes the requested fields of the GraphQL type DeleteResults.
@@ -6305,58 +6254,6 @@ type GetMemoryStoreResponse struct {
 // GetMemoryStore returns GetMemoryStoreResponse.MemoryStore, and is useful for accessing the field via an interface.
 func (v *GetMemoryStoreResponse) GetMemoryStore() *MemoryStoreDetails { return v.MemoryStore }
 
-// GetMeshInputsMesh includes the requested fields of the GraphQL type Mesh.
-type GetMeshInputsMesh struct {
-	DraftVersion GetMeshInputsMeshDraftVersionMeshVersion `json:"draftVersion"`
-}
-
-// GetDraftVersion returns GetMeshInputsMesh.DraftVersion, and is useful for accessing the field via an interface.
-func (v *GetMeshInputsMesh) GetDraftVersion() GetMeshInputsMeshDraftVersionMeshVersion {
-	return v.DraftVersion
-}
-
-// GetMeshInputsMeshDraftVersionMeshVersion includes the requested fields of the GraphQL type MeshVersion.
-type GetMeshInputsMeshDraftVersionMeshVersion struct {
-	Inputs []InputDetails `json:"inputs"`
-}
-
-// GetInputs returns GetMeshInputsMeshDraftVersionMeshVersion.Inputs, and is useful for accessing the field via an interface.
-func (v *GetMeshInputsMeshDraftVersionMeshVersion) GetInputs() []InputDetails { return v.Inputs }
-
-// GetMeshInputsResponse is returned by GetMeshInputs on success.
-type GetMeshInputsResponse struct {
-	Mesh *GetMeshInputsMesh `json:"mesh"`
-}
-
-// GetMesh returns GetMeshInputsResponse.Mesh, and is useful for accessing the field via an interface.
-func (v *GetMeshInputsResponse) GetMesh() *GetMeshInputsMesh { return v.Mesh }
-
-// GetMeshLinksMesh includes the requested fields of the GraphQL type Mesh.
-type GetMeshLinksMesh struct {
-	DraftVersion GetMeshLinksMeshDraftVersionMeshVersion `json:"draftVersion"`
-}
-
-// GetDraftVersion returns GetMeshLinksMesh.DraftVersion, and is useful for accessing the field via an interface.
-func (v *GetMeshLinksMesh) GetDraftVersion() GetMeshLinksMeshDraftVersionMeshVersion {
-	return v.DraftVersion
-}
-
-// GetMeshLinksMeshDraftVersionMeshVersion includes the requested fields of the GraphQL type MeshVersion.
-type GetMeshLinksMeshDraftVersionMeshVersion struct {
-	Links []LinkDetails `json:"links"`
-}
-
-// GetLinks returns GetMeshLinksMeshDraftVersionMeshVersion.Links, and is useful for accessing the field via an interface.
-func (v *GetMeshLinksMeshDraftVersionMeshVersion) GetLinks() []LinkDetails { return v.Links }
-
-// GetMeshLinksResponse is returned by GetMeshLinks on success.
-type GetMeshLinksResponse struct {
-	Mesh *GetMeshLinksMesh `json:"mesh"`
-}
-
-// GetMesh returns GetMeshLinksResponse.Mesh, and is useful for accessing the field via an interface.
-func (v *GetMeshLinksResponse) GetMesh() *GetMeshLinksMesh { return v.Mesh }
-
 // GetMeshResponse is returned by GetMesh on success.
 type GetMeshResponse struct {
 	Mesh *MeshDetails `json:"mesh"`
@@ -6459,70 +6356,6 @@ type GetWorkspaceResponse struct {
 
 // GetWorkspace returns GetWorkspaceResponse.Workspace, and is useful for accessing the field via an interface.
 func (v *GetWorkspaceResponse) GetWorkspace() *WorkspaceDetails { return v.Workspace }
-
-// InputDetails includes the GraphQL fields of Input requested by the fragment InputDetails.
-type InputDetails struct {
-	Name           string                                    `json:"name"`
-	CreatedAt      string                                    `json:"createdAt"`
-	UpdatedAt      string                                    `json:"updatedAt"`
-	AgentVersion   InputDetailsAgentVersion                  `json:"agentVersion"`
-	InputResponses []InputDetailsInputResponsesInputResponse `json:"inputResponses"`
-}
-
-// GetName returns InputDetails.Name, and is useful for accessing the field via an interface.
-func (v *InputDetails) GetName() string { return v.Name }
-
-// GetCreatedAt returns InputDetails.CreatedAt, and is useful for accessing the field via an interface.
-func (v *InputDetails) GetCreatedAt() string { return v.CreatedAt }
-
-// GetUpdatedAt returns InputDetails.UpdatedAt, and is useful for accessing the field via an interface.
-func (v *InputDetails) GetUpdatedAt() string { return v.UpdatedAt }
-
-// GetAgentVersion returns InputDetails.AgentVersion, and is useful for accessing the field via an interface.
-func (v *InputDetails) GetAgentVersion() InputDetailsAgentVersion { return v.AgentVersion }
-
-// GetInputResponses returns InputDetails.InputResponses, and is useful for accessing the field via an interface.
-func (v *InputDetails) GetInputResponses() []InputDetailsInputResponsesInputResponse {
-	return v.InputResponses
-}
-
-// InputDetailsAgentVersion includes the requested fields of the GraphQL type AgentVersion.
-type InputDetailsAgentVersion struct {
-	Id    string                        `json:"id"`
-	Agent InputDetailsAgentVersionAgent `json:"agent"`
-}
-
-// GetId returns InputDetailsAgentVersion.Id, and is useful for accessing the field via an interface.
-func (v *InputDetailsAgentVersion) GetId() string { return v.Id }
-
-// GetAgent returns InputDetailsAgentVersion.Agent, and is useful for accessing the field via an interface.
-func (v *InputDetailsAgentVersion) GetAgent() InputDetailsAgentVersionAgent { return v.Agent }
-
-// InputDetailsAgentVersionAgent includes the requested fields of the GraphQL type Agent.
-type InputDetailsAgentVersionAgent struct {
-	Id string `json:"id"`
-}
-
-// GetId returns InputDetailsAgentVersionAgent.Id, and is useful for accessing the field via an interface.
-func (v *InputDetailsAgentVersionAgent) GetId() string { return v.Id }
-
-// InputDetailsInputResponsesInputResponse includes the requested fields of the GraphQL type InputResponse.
-type InputDetailsInputResponsesInputResponse struct {
-	Name        string          `json:"name"`
-	Description string          `json:"description"`
-	MessageType json.RawMessage `json:"messageType"`
-}
-
-// GetName returns InputDetailsInputResponsesInputResponse.Name, and is useful for accessing the field via an interface.
-func (v *InputDetailsInputResponsesInputResponse) GetName() string { return v.Name }
-
-// GetDescription returns InputDetailsInputResponsesInputResponse.Description, and is useful for accessing the field via an interface.
-func (v *InputDetailsInputResponsesInputResponse) GetDescription() string { return v.Description }
-
-// GetMessageType returns InputDetailsInputResponsesInputResponse.MessageType, and is useful for accessing the field via an interface.
-func (v *InputDetailsInputResponsesInputResponse) GetMessageType() json.RawMessage {
-	return v.MessageType
-}
 
 // InstalledParticleDetails includes the GraphQL fields of InstalledParticle requested by the fragment InstalledParticleDetails.
 type InstalledParticleDetails struct {
@@ -6907,104 +6740,6 @@ var AllJudgeScope = []JudgeScope{
 	JudgeScopeRequest,
 	JudgeScopeHop,
 }
-
-// LinkDetails includes the GraphQL fields of Link requested by the fragment LinkDetails.
-type LinkDetails struct {
-	StableID         string                                 `json:"stableID"`
-	Name             string                                 `json:"name"`
-	Description      *string                                `json:"description"`
-	CreatedAt        string                                 `json:"createdAt"`
-	UpdatedAt        string                                 `json:"updatedAt"`
-	TransfersControl bool                                   `json:"transfersControl"`
-	FromAgentVersion LinkDetailsFromAgentVersion            `json:"fromAgentVersion"`
-	ToAgentVersion   LinkDetailsToAgentVersion              `json:"toAgentVersion"`
-	LinkResponses    []LinkDetailsLinkResponsesLinkResponse `json:"linkResponses"`
-}
-
-// GetStableID returns LinkDetails.StableID, and is useful for accessing the field via an interface.
-func (v *LinkDetails) GetStableID() string { return v.StableID }
-
-// GetName returns LinkDetails.Name, and is useful for accessing the field via an interface.
-func (v *LinkDetails) GetName() string { return v.Name }
-
-// GetDescription returns LinkDetails.Description, and is useful for accessing the field via an interface.
-func (v *LinkDetails) GetDescription() *string { return v.Description }
-
-// GetCreatedAt returns LinkDetails.CreatedAt, and is useful for accessing the field via an interface.
-func (v *LinkDetails) GetCreatedAt() string { return v.CreatedAt }
-
-// GetUpdatedAt returns LinkDetails.UpdatedAt, and is useful for accessing the field via an interface.
-func (v *LinkDetails) GetUpdatedAt() string { return v.UpdatedAt }
-
-// GetTransfersControl returns LinkDetails.TransfersControl, and is useful for accessing the field via an interface.
-func (v *LinkDetails) GetTransfersControl() bool { return v.TransfersControl }
-
-// GetFromAgentVersion returns LinkDetails.FromAgentVersion, and is useful for accessing the field via an interface.
-func (v *LinkDetails) GetFromAgentVersion() LinkDetailsFromAgentVersion { return v.FromAgentVersion }
-
-// GetToAgentVersion returns LinkDetails.ToAgentVersion, and is useful for accessing the field via an interface.
-func (v *LinkDetails) GetToAgentVersion() LinkDetailsToAgentVersion { return v.ToAgentVersion }
-
-// GetLinkResponses returns LinkDetails.LinkResponses, and is useful for accessing the field via an interface.
-func (v *LinkDetails) GetLinkResponses() []LinkDetailsLinkResponsesLinkResponse {
-	return v.LinkResponses
-}
-
-// LinkDetailsFromAgentVersion includes the requested fields of the GraphQL type AgentVersion.
-type LinkDetailsFromAgentVersion struct {
-	Id    string                           `json:"id"`
-	Agent LinkDetailsFromAgentVersionAgent `json:"agent"`
-}
-
-// GetId returns LinkDetailsFromAgentVersion.Id, and is useful for accessing the field via an interface.
-func (v *LinkDetailsFromAgentVersion) GetId() string { return v.Id }
-
-// GetAgent returns LinkDetailsFromAgentVersion.Agent, and is useful for accessing the field via an interface.
-func (v *LinkDetailsFromAgentVersion) GetAgent() LinkDetailsFromAgentVersionAgent { return v.Agent }
-
-// LinkDetailsFromAgentVersionAgent includes the requested fields of the GraphQL type Agent.
-type LinkDetailsFromAgentVersionAgent struct {
-	Id string `json:"id"`
-}
-
-// GetId returns LinkDetailsFromAgentVersionAgent.Id, and is useful for accessing the field via an interface.
-func (v *LinkDetailsFromAgentVersionAgent) GetId() string { return v.Id }
-
-// LinkDetailsLinkResponsesLinkResponse includes the requested fields of the GraphQL type LinkResponse.
-type LinkDetailsLinkResponsesLinkResponse struct {
-	Name        string          `json:"name"`
-	Description string          `json:"description"`
-	MessageType json.RawMessage `json:"messageType"`
-}
-
-// GetName returns LinkDetailsLinkResponsesLinkResponse.Name, and is useful for accessing the field via an interface.
-func (v *LinkDetailsLinkResponsesLinkResponse) GetName() string { return v.Name }
-
-// GetDescription returns LinkDetailsLinkResponsesLinkResponse.Description, and is useful for accessing the field via an interface.
-func (v *LinkDetailsLinkResponsesLinkResponse) GetDescription() string { return v.Description }
-
-// GetMessageType returns LinkDetailsLinkResponsesLinkResponse.MessageType, and is useful for accessing the field via an interface.
-func (v *LinkDetailsLinkResponsesLinkResponse) GetMessageType() json.RawMessage { return v.MessageType }
-
-// LinkDetailsToAgentVersion includes the requested fields of the GraphQL type AgentVersion.
-type LinkDetailsToAgentVersion struct {
-	Id    string                         `json:"id"`
-	Agent LinkDetailsToAgentVersionAgent `json:"agent"`
-}
-
-// GetId returns LinkDetailsToAgentVersion.Id, and is useful for accessing the field via an interface.
-func (v *LinkDetailsToAgentVersion) GetId() string { return v.Id }
-
-// GetAgent returns LinkDetailsToAgentVersion.Agent, and is useful for accessing the field via an interface.
-func (v *LinkDetailsToAgentVersion) GetAgent() LinkDetailsToAgentVersionAgent { return v.Agent }
-
-// LinkDetailsToAgentVersionAgent includes the requested fields of the GraphQL type Agent.
-type LinkDetailsToAgentVersionAgent struct {
-	Id string `json:"id"`
-}
-
-// GetId returns LinkDetailsToAgentVersionAgent.Id, and is useful for accessing the field via an interface.
-func (v *LinkDetailsToAgentVersionAgent) GetId() string { return v.Id }
 
 // ListApiKeysApiKeysApiKeysConnection includes the requested fields of the GraphQL type ApiKeysConnection.
 type ListApiKeysApiKeysApiKeysConnection struct {
@@ -11778,6 +11513,11 @@ func (v *MeshAgentVersionRefAgent) GetId() string { return v.Id }
 func (v *MeshAgentVersionRefAgent) GetName() string { return v.Name }
 
 // MeshCopyCopyMeshMeshVersion includes the requested fields of the GraphQL type MeshVersion.
+// The GraphQL type's documentation follows.
+//
+// A version of a mesh. Its model set, inputs and links never change once it is
+// saved: saving a mesh's model set or graph makes a new version. Only its label
+// can change.
 type MeshCopyCopyMeshMeshVersion struct {
 	Mesh MeshCopyCopyMeshMeshVersionMesh `json:"mesh"`
 }
@@ -11795,6 +11535,7 @@ func (v *MeshCopyCopyMeshMeshVersionMesh) GetId() string { return v.Id }
 
 // MeshCopyResponse is returned by MeshCopy on success.
 type MeshCopyResponse struct {
+	// Copies a mesh's latest version into a new mesh, and returns its first version.
 	CopyMesh MeshCopyCopyMeshMeshVersion `json:"copyMesh"`
 }
 
@@ -11803,13 +11544,16 @@ func (v *MeshCopyResponse) GetCopyMesh() MeshCopyCopyMeshMeshVersion { return v.
 
 // MeshDetails includes the GraphQL fields of Mesh requested by the fragment MeshDetails.
 type MeshDetails struct {
-	Id           string                             `json:"id"`
-	Name         string                             `json:"name"`
-	Description  *string                            `json:"description"`
-	Tags         []*Tag                             `json:"tags"`
-	CreatedAt    string                             `json:"createdAt"`
-	UpdatedAt    string                             `json:"updatedAt"`
-	DraftVersion MeshDetailsDraftVersionMeshVersion `json:"draftVersion"`
+	Id          string  `json:"id"`
+	Name        string  `json:"name"`
+	Description *string `json:"description"`
+	Tags        []*Tag  `json:"tags"`
+	CreatedAt   string  `json:"createdAt"`
+	UpdatedAt   string  `json:"updatedAt"`
+	// The version used wherever none is named. Each save of the mesh's model set or
+	// graph makes a new latest version. When the latest version is deleted, the
+	// newest version left becomes the latest.
+	LatestVersion MeshDetailsLatestVersionMeshVersion `json:"latestVersion"`
 	// The memory this mesh reads and writes, or null where it holds none. The
 	// attachment is not versioned: every version of the mesh reads the same memory.
 	MemoryStore *MeshDetailsMemoryStore `json:"memoryStore"`
@@ -11833,37 +11577,42 @@ func (v *MeshDetails) GetCreatedAt() string { return v.CreatedAt }
 // GetUpdatedAt returns MeshDetails.UpdatedAt, and is useful for accessing the field via an interface.
 func (v *MeshDetails) GetUpdatedAt() string { return v.UpdatedAt }
 
-// GetDraftVersion returns MeshDetails.DraftVersion, and is useful for accessing the field via an interface.
-func (v *MeshDetails) GetDraftVersion() MeshDetailsDraftVersionMeshVersion { return v.DraftVersion }
+// GetLatestVersion returns MeshDetails.LatestVersion, and is useful for accessing the field via an interface.
+func (v *MeshDetails) GetLatestVersion() MeshDetailsLatestVersionMeshVersion { return v.LatestVersion }
 
 // GetMemoryStore returns MeshDetails.MemoryStore, and is useful for accessing the field via an interface.
 func (v *MeshDetails) GetMemoryStore() *MeshDetailsMemoryStore { return v.MemoryStore }
 
-// MeshDetailsDraftVersionMeshVersion includes the requested fields of the GraphQL type MeshVersion.
-type MeshDetailsDraftVersionMeshVersion struct {
-	Id       string                                     `json:"id"`
-	ModelSet MeshDetailsDraftVersionMeshVersionModelSet `json:"modelSet"`
+// MeshDetailsLatestVersionMeshVersion includes the requested fields of the GraphQL type MeshVersion.
+// The GraphQL type's documentation follows.
+//
+// A version of a mesh. Its model set, inputs and links never change once it is
+// saved: saving a mesh's model set or graph makes a new version. Only its label
+// can change.
+type MeshDetailsLatestVersionMeshVersion struct {
+	Id       string                                      `json:"id"`
+	ModelSet MeshDetailsLatestVersionMeshVersionModelSet `json:"modelSet"`
 }
 
-// GetId returns MeshDetailsDraftVersionMeshVersion.Id, and is useful for accessing the field via an interface.
-func (v *MeshDetailsDraftVersionMeshVersion) GetId() string { return v.Id }
+// GetId returns MeshDetailsLatestVersionMeshVersion.Id, and is useful for accessing the field via an interface.
+func (v *MeshDetailsLatestVersionMeshVersion) GetId() string { return v.Id }
 
-// GetModelSet returns MeshDetailsDraftVersionMeshVersion.ModelSet, and is useful for accessing the field via an interface.
-func (v *MeshDetailsDraftVersionMeshVersion) GetModelSet() MeshDetailsDraftVersionMeshVersionModelSet {
+// GetModelSet returns MeshDetailsLatestVersionMeshVersion.ModelSet, and is useful for accessing the field via an interface.
+func (v *MeshDetailsLatestVersionMeshVersion) GetModelSet() MeshDetailsLatestVersionMeshVersionModelSet {
 	return v.ModelSet
 }
 
-// MeshDetailsDraftVersionMeshVersionModelSet includes the requested fields of the GraphQL type ModelSet.
-type MeshDetailsDraftVersionMeshVersionModelSet struct {
+// MeshDetailsLatestVersionMeshVersionModelSet includes the requested fields of the GraphQL type ModelSet.
+type MeshDetailsLatestVersionMeshVersionModelSet struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
 }
 
-// GetId returns MeshDetailsDraftVersionMeshVersionModelSet.Id, and is useful for accessing the field via an interface.
-func (v *MeshDetailsDraftVersionMeshVersionModelSet) GetId() string { return v.Id }
+// GetId returns MeshDetailsLatestVersionMeshVersionModelSet.Id, and is useful for accessing the field via an interface.
+func (v *MeshDetailsLatestVersionMeshVersionModelSet) GetId() string { return v.Id }
 
-// GetName returns MeshDetailsDraftVersionMeshVersionModelSet.Name, and is useful for accessing the field via an interface.
-func (v *MeshDetailsDraftVersionMeshVersionModelSet) GetName() string { return v.Name }
+// GetName returns MeshDetailsLatestVersionMeshVersionModelSet.Name, and is useful for accessing the field via an interface.
+func (v *MeshDetailsLatestVersionMeshVersionModelSet) GetName() string { return v.Name }
 
 // MeshDetailsMemoryStore includes the requested fields of the GraphQL type MemoryStore.
 type MeshDetailsMemoryStore struct {
@@ -11881,55 +11630,15 @@ type MeshGetResponse struct {
 // GetMesh returns MeshGetResponse.Mesh, and is useful for accessing the field via an interface.
 func (v *MeshGetResponse) GetMesh() *MeshView { return v.Mesh }
 
-// MeshInputAddAddMeshInput includes the requested fields of the GraphQL type Input.
-type MeshInputAddAddMeshInput struct {
-	Name string `json:"name"`
-}
-
-// GetName returns MeshInputAddAddMeshInput.Name, and is useful for accessing the field via an interface.
-func (v *MeshInputAddAddMeshInput) GetName() string { return v.Name }
-
-// MeshInputAddResponse is returned by MeshInputAdd on success.
-type MeshInputAddResponse struct {
-	AddMeshInput MeshInputAddAddMeshInput `json:"addMeshInput"`
-}
-
-// GetAddMeshInput returns MeshInputAddResponse.AddMeshInput, and is useful for accessing the field via an interface.
-func (v *MeshInputAddResponse) GetAddMeshInput() MeshInputAddAddMeshInput { return v.AddMeshInput }
-
-// MeshInputUpdateResponse is returned by MeshInputUpdate on success.
-type MeshInputUpdateResponse struct {
-	UpdateInput MeshInputUpdateUpdateInput `json:"updateInput"`
-}
-
-// GetUpdateInput returns MeshInputUpdateResponse.UpdateInput, and is useful for accessing the field via an interface.
-func (v *MeshInputUpdateResponse) GetUpdateInput() MeshInputUpdateUpdateInput { return v.UpdateInput }
-
-// MeshInputUpdateUpdateInput includes the requested fields of the GraphQL type Input.
-type MeshInputUpdateUpdateInput struct {
-	Name string `json:"name"`
-}
-
-// GetName returns MeshInputUpdateUpdateInput.Name, and is useful for accessing the field via an interface.
-func (v *MeshInputUpdateUpdateInput) GetName() string { return v.Name }
-
 // MeshInputView includes the GraphQL fields of Input requested by the fragment MeshInputView.
 type MeshInputView struct {
 	Name           string                                     `json:"name"`
-	CreatedAt      string                                     `json:"createdAt"`
-	UpdatedAt      string                                     `json:"updatedAt"`
 	AgentVersion   MeshInputViewAgentVersion                  `json:"agentVersion"`
 	InputResponses []MeshInputViewInputResponsesInputResponse `json:"inputResponses"`
 }
 
 // GetName returns MeshInputView.Name, and is useful for accessing the field via an interface.
 func (v *MeshInputView) GetName() string { return v.Name }
-
-// GetCreatedAt returns MeshInputView.CreatedAt, and is useful for accessing the field via an interface.
-func (v *MeshInputView) GetCreatedAt() string { return v.CreatedAt }
-
-// GetUpdatedAt returns MeshInputView.UpdatedAt, and is useful for accessing the field via an interface.
-func (v *MeshInputView) GetUpdatedAt() string { return v.UpdatedAt }
 
 // GetAgentVersion returns MeshInputView.AgentVersion, and is useful for accessing the field via an interface.
 func (v *MeshInputView) GetAgentVersion() MeshInputViewAgentVersion { return v.AgentVersion }
@@ -12023,56 +11732,15 @@ func (v *MeshInputViewInputResponsesInputResponse) GetMessageType() json.RawMess
 	return v.MessageType
 }
 
-// MeshLinkAddAddMeshLink includes the requested fields of the GraphQL type Link.
-type MeshLinkAddAddMeshLink struct {
-	StableID string `json:"stableID"`
-}
-
-// GetStableID returns MeshLinkAddAddMeshLink.StableID, and is useful for accessing the field via an interface.
-func (v *MeshLinkAddAddMeshLink) GetStableID() string { return v.StableID }
-
-// MeshLinkAddResponse is returned by MeshLinkAdd on success.
-type MeshLinkAddResponse struct {
-	// Adds a link to the mesh's draft. An input has to reach the agent it starts at.
-	AddMeshLink MeshLinkAddAddMeshLink `json:"addMeshLink"`
-}
-
-// GetAddMeshLink returns MeshLinkAddResponse.AddMeshLink, and is useful for accessing the field via an interface.
-func (v *MeshLinkAddResponse) GetAddMeshLink() MeshLinkAddAddMeshLink { return v.AddMeshLink }
-
-// MeshLinkUpdateResponse is returned by MeshLinkUpdate on success.
-type MeshLinkUpdateResponse struct {
-	UpdateLinkByStableID MeshLinkUpdateUpdateLinkByStableIDLink `json:"updateLinkByStableID"`
-}
-
-// GetUpdateLinkByStableID returns MeshLinkUpdateResponse.UpdateLinkByStableID, and is useful for accessing the field via an interface.
-func (v *MeshLinkUpdateResponse) GetUpdateLinkByStableID() MeshLinkUpdateUpdateLinkByStableIDLink {
-	return v.UpdateLinkByStableID
-}
-
-// MeshLinkUpdateUpdateLinkByStableIDLink includes the requested fields of the GraphQL type Link.
-type MeshLinkUpdateUpdateLinkByStableIDLink struct {
-	StableID string `json:"stableID"`
-}
-
-// GetStableID returns MeshLinkUpdateUpdateLinkByStableIDLink.StableID, and is useful for accessing the field via an interface.
-func (v *MeshLinkUpdateUpdateLinkByStableIDLink) GetStableID() string { return v.StableID }
-
 // MeshLinkView includes the GraphQL fields of Link requested by the fragment MeshLinkView.
 type MeshLinkView struct {
-	StableID         string                                  `json:"stableID"`
 	Name             string                                  `json:"name"`
 	Description      *string                                 `json:"description"`
 	TransfersControl bool                                    `json:"transfersControl"`
-	CreatedAt        string                                  `json:"createdAt"`
-	UpdatedAt        string                                  `json:"updatedAt"`
 	FromAgentVersion MeshLinkViewFromAgentVersion            `json:"fromAgentVersion"`
 	ToAgentVersion   MeshLinkViewToAgentVersion              `json:"toAgentVersion"`
 	LinkResponses    []MeshLinkViewLinkResponsesLinkResponse `json:"linkResponses"`
 }
-
-// GetStableID returns MeshLinkView.StableID, and is useful for accessing the field via an interface.
-func (v *MeshLinkView) GetStableID() string { return v.StableID }
 
 // GetName returns MeshLinkView.Name, and is useful for accessing the field via an interface.
 func (v *MeshLinkView) GetName() string { return v.Name }
@@ -12082,12 +11750,6 @@ func (v *MeshLinkView) GetDescription() *string { return v.Description }
 
 // GetTransfersControl returns MeshLinkView.TransfersControl, and is useful for accessing the field via an interface.
 func (v *MeshLinkView) GetTransfersControl() bool { return v.TransfersControl }
-
-// GetCreatedAt returns MeshLinkView.CreatedAt, and is useful for accessing the field via an interface.
-func (v *MeshLinkView) GetCreatedAt() string { return v.CreatedAt }
-
-// GetUpdatedAt returns MeshLinkView.UpdatedAt, and is useful for accessing the field via an interface.
-func (v *MeshLinkView) GetUpdatedAt() string { return v.UpdatedAt }
 
 // GetFromAgentVersion returns MeshLinkView.FromAgentVersion, and is useful for accessing the field via an interface.
 func (v *MeshLinkView) GetFromAgentVersion() MeshLinkViewFromAgentVersion { return v.FromAgentVersion }
@@ -12380,23 +12042,33 @@ func (v *MeshModelSetListResponse) GetModelSets() MeshModelSetListModelSetsModel
 	return v.ModelSets
 }
 
-// MeshSetAgentVersionResponse is returned by MeshSetAgentVersion on success.
-type MeshSetAgentVersionResponse struct {
-	UpdateMeshAgentVersion MeshSetAgentVersionUpdateMeshAgentVersionMeshVersion `json:"updateMeshAgentVersion"`
+// MeshSaveVersionResponse is returned by MeshSaveVersion on success.
+type MeshSaveVersionResponse struct {
+	// Changes a mesh, and returns its latest version.
+	UpdateMesh MeshSaveVersionUpdateMeshMeshVersion `json:"updateMesh"`
 }
 
-// GetUpdateMeshAgentVersion returns MeshSetAgentVersionResponse.UpdateMeshAgentVersion, and is useful for accessing the field via an interface.
-func (v *MeshSetAgentVersionResponse) GetUpdateMeshAgentVersion() MeshSetAgentVersionUpdateMeshAgentVersionMeshVersion {
-	return v.UpdateMeshAgentVersion
+// GetUpdateMesh returns MeshSaveVersionResponse.UpdateMesh, and is useful for accessing the field via an interface.
+func (v *MeshSaveVersionResponse) GetUpdateMesh() MeshSaveVersionUpdateMeshMeshVersion {
+	return v.UpdateMesh
 }
 
-// MeshSetAgentVersionUpdateMeshAgentVersionMeshVersion includes the requested fields of the GraphQL type MeshVersion.
-type MeshSetAgentVersionUpdateMeshAgentVersionMeshVersion struct {
-	Id string `json:"id"`
+// MeshSaveVersionUpdateMeshMeshVersion includes the requested fields of the GraphQL type MeshVersion.
+// The GraphQL type's documentation follows.
+//
+// A version of a mesh. Its model set, inputs and links never change once it is
+// saved: saving a mesh's model set or graph makes a new version. Only its label
+// can change.
+type MeshSaveVersionUpdateMeshMeshVersion struct {
+	Id      string `json:"id"`
+	Ordinal int    `json:"ordinal"`
 }
 
-// GetId returns MeshSetAgentVersionUpdateMeshAgentVersionMeshVersion.Id, and is useful for accessing the field via an interface.
-func (v *MeshSetAgentVersionUpdateMeshAgentVersionMeshVersion) GetId() string { return v.Id }
+// GetId returns MeshSaveVersionUpdateMeshMeshVersion.Id, and is useful for accessing the field via an interface.
+func (v *MeshSaveVersionUpdateMeshMeshVersion) GetId() string { return v.Id }
+
+// GetOrdinal returns MeshSaveVersionUpdateMeshMeshVersion.Ordinal, and is useful for accessing the field via an interface.
+func (v *MeshSaveVersionUpdateMeshMeshVersion) GetOrdinal() int { return v.Ordinal }
 
 // MeshVersionDeleteDeleteMeshVersionsDeleteResults includes the requested fields of the GraphQL type DeleteResults.
 type MeshVersionDeleteDeleteMeshVersionsDeleteResults struct {
@@ -12408,6 +12080,8 @@ func (v *MeshVersionDeleteDeleteMeshVersionsDeleteResults) GetIds() []string { r
 
 // MeshVersionDeleteResponse is returned by MeshVersionDelete on success.
 type MeshVersionDeleteResponse struct {
+	// Deletes mesh versions. Deleting a mesh's latest version makes the newest
+	// version left its latest. A mesh's only version can't be deleted.
 	DeleteMeshVersions MeshVersionDeleteDeleteMeshVersionsDeleteResults `json:"deleteMeshVersions"`
 }
 
@@ -12417,6 +12091,11 @@ func (v *MeshVersionDeleteResponse) GetDeleteMeshVersions() MeshVersionDeleteDel
 }
 
 // MeshVersionGetMeshVersion includes the requested fields of the GraphQL type MeshVersion.
+// The GraphQL type's documentation follows.
+//
+// A version of a mesh. Its model set, inputs and links never change once it is
+// saved: saving a mesh's model set or graph makes a new version. Only its label
+// can change.
 type MeshVersionGetMeshVersion struct {
 	MeshVersionView `json:"-"`
 	Links           []MeshVersionGetMeshVersionLinksLink   `json:"links"`
@@ -12530,16 +12209,6 @@ type MeshVersionGetMeshVersionInputsInput struct {
 // GetName returns MeshVersionGetMeshVersionInputsInput.Name, and is useful for accessing the field via an interface.
 func (v *MeshVersionGetMeshVersionInputsInput) GetName() string { return v.MeshInputView.Name }
 
-// GetCreatedAt returns MeshVersionGetMeshVersionInputsInput.CreatedAt, and is useful for accessing the field via an interface.
-func (v *MeshVersionGetMeshVersionInputsInput) GetCreatedAt() string {
-	return v.MeshInputView.CreatedAt
-}
-
-// GetUpdatedAt returns MeshVersionGetMeshVersionInputsInput.UpdatedAt, and is useful for accessing the field via an interface.
-func (v *MeshVersionGetMeshVersionInputsInput) GetUpdatedAt() string {
-	return v.MeshInputView.UpdatedAt
-}
-
 // GetAgentVersion returns MeshVersionGetMeshVersionInputsInput.AgentVersion, and is useful for accessing the field via an interface.
 func (v *MeshVersionGetMeshVersionInputsInput) GetAgentVersion() MeshInputViewAgentVersion {
 	return v.MeshInputView.AgentVersion
@@ -12578,10 +12247,6 @@ func (v *MeshVersionGetMeshVersionInputsInput) UnmarshalJSON(b []byte) error {
 type __premarshalMeshVersionGetMeshVersionInputsInput struct {
 	Name string `json:"name"`
 
-	CreatedAt string `json:"createdAt"`
-
-	UpdatedAt string `json:"updatedAt"`
-
 	AgentVersion MeshInputViewAgentVersion `json:"agentVersion"`
 
 	InputResponses []MeshInputViewInputResponsesInputResponse `json:"inputResponses"`
@@ -12599,8 +12264,6 @@ func (v *MeshVersionGetMeshVersionInputsInput) __premarshalJSON() (*__premarshal
 	var retval __premarshalMeshVersionGetMeshVersionInputsInput
 
 	retval.Name = v.MeshInputView.Name
-	retval.CreatedAt = v.MeshInputView.CreatedAt
-	retval.UpdatedAt = v.MeshInputView.UpdatedAt
 	retval.AgentVersion = v.MeshInputView.AgentVersion
 	retval.InputResponses = v.MeshInputView.InputResponses
 	return &retval, nil
@@ -12610,9 +12273,6 @@ func (v *MeshVersionGetMeshVersionInputsInput) __premarshalJSON() (*__premarshal
 type MeshVersionGetMeshVersionLinksLink struct {
 	MeshLinkView `json:"-"`
 }
-
-// GetStableID returns MeshVersionGetMeshVersionLinksLink.StableID, and is useful for accessing the field via an interface.
-func (v *MeshVersionGetMeshVersionLinksLink) GetStableID() string { return v.MeshLinkView.StableID }
 
 // GetName returns MeshVersionGetMeshVersionLinksLink.Name, and is useful for accessing the field via an interface.
 func (v *MeshVersionGetMeshVersionLinksLink) GetName() string { return v.MeshLinkView.Name }
@@ -12626,12 +12286,6 @@ func (v *MeshVersionGetMeshVersionLinksLink) GetDescription() *string {
 func (v *MeshVersionGetMeshVersionLinksLink) GetTransfersControl() bool {
 	return v.MeshLinkView.TransfersControl
 }
-
-// GetCreatedAt returns MeshVersionGetMeshVersionLinksLink.CreatedAt, and is useful for accessing the field via an interface.
-func (v *MeshVersionGetMeshVersionLinksLink) GetCreatedAt() string { return v.MeshLinkView.CreatedAt }
-
-// GetUpdatedAt returns MeshVersionGetMeshVersionLinksLink.UpdatedAt, and is useful for accessing the field via an interface.
-func (v *MeshVersionGetMeshVersionLinksLink) GetUpdatedAt() string { return v.MeshLinkView.UpdatedAt }
 
 // GetFromAgentVersion returns MeshVersionGetMeshVersionLinksLink.FromAgentVersion, and is useful for accessing the field via an interface.
 func (v *MeshVersionGetMeshVersionLinksLink) GetFromAgentVersion() MeshLinkViewFromAgentVersion {
@@ -12674,17 +12328,11 @@ func (v *MeshVersionGetMeshVersionLinksLink) UnmarshalJSON(b []byte) error {
 }
 
 type __premarshalMeshVersionGetMeshVersionLinksLink struct {
-	StableID string `json:"stableID"`
-
 	Name string `json:"name"`
 
 	Description *string `json:"description"`
 
 	TransfersControl bool `json:"transfersControl"`
-
-	CreatedAt string `json:"createdAt"`
-
-	UpdatedAt string `json:"updatedAt"`
 
 	FromAgentVersion MeshLinkViewFromAgentVersion `json:"fromAgentVersion"`
 
@@ -12704,12 +12352,9 @@ func (v *MeshVersionGetMeshVersionLinksLink) MarshalJSON() ([]byte, error) {
 func (v *MeshVersionGetMeshVersionLinksLink) __premarshalJSON() (*__premarshalMeshVersionGetMeshVersionLinksLink, error) {
 	var retval __premarshalMeshVersionGetMeshVersionLinksLink
 
-	retval.StableID = v.MeshLinkView.StableID
 	retval.Name = v.MeshLinkView.Name
 	retval.Description = v.MeshLinkView.Description
 	retval.TransfersControl = v.MeshLinkView.TransfersControl
-	retval.CreatedAt = v.MeshLinkView.CreatedAt
-	retval.UpdatedAt = v.MeshLinkView.UpdatedAt
 	retval.FromAgentVersion = v.MeshLinkView.FromAgentVersion
 	retval.ToAgentVersion = v.MeshLinkView.ToAgentVersion
 	retval.LinkResponses = v.MeshLinkView.LinkResponses
@@ -12725,6 +12370,11 @@ type MeshVersionGetResponse struct {
 func (v *MeshVersionGetResponse) GetMeshVersion() *MeshVersionGetMeshVersion { return v.MeshVersion }
 
 // MeshVersionLabelLabelMeshVersion includes the requested fields of the GraphQL type MeshVersion.
+// The GraphQL type's documentation follows.
+//
+// A version of a mesh. Its model set, inputs and links never change once it is
+// saved: saving a mesh's model set or graph makes a new version. Only its label
+// can change.
 type MeshVersionLabelLabelMeshVersion struct {
 	Id string `json:"id"`
 }
@@ -12802,25 +12452,12 @@ type MeshVersionListResponse struct {
 // GetMesh returns MeshVersionListResponse.Mesh, and is useful for accessing the field via an interface.
 func (v *MeshVersionListResponse) GetMesh() *MeshVersionListMesh { return v.Mesh }
 
-// MeshVersionMakeDraftMakeDraftMeshVersion includes the requested fields of the GraphQL type MeshVersion.
-type MeshVersionMakeDraftMakeDraftMeshVersion struct {
-	Id string `json:"id"`
-}
-
-// GetId returns MeshVersionMakeDraftMakeDraftMeshVersion.Id, and is useful for accessing the field via an interface.
-func (v *MeshVersionMakeDraftMakeDraftMeshVersion) GetId() string { return v.Id }
-
-// MeshVersionMakeDraftResponse is returned by MeshVersionMakeDraft on success.
-type MeshVersionMakeDraftResponse struct {
-	MakeDraftMeshVersion MeshVersionMakeDraftMakeDraftMeshVersion `json:"makeDraftMeshVersion"`
-}
-
-// GetMakeDraftMeshVersion returns MeshVersionMakeDraftResponse.MakeDraftMeshVersion, and is useful for accessing the field via an interface.
-func (v *MeshVersionMakeDraftResponse) GetMakeDraftMeshVersion() MeshVersionMakeDraftMakeDraftMeshVersion {
-	return v.MakeDraftMeshVersion
-}
-
 // MeshVersionView includes the GraphQL fields of MeshVersion requested by the fragment MeshVersionView.
+// The GraphQL type's documentation follows.
+//
+// A version of a mesh. Its model set, inputs and links never change once it is
+// saved: saving a mesh's model set or graph makes a new version. Only its label
+// can change.
 type MeshVersionView struct {
 	Id        string                  `json:"id"`
 	Ordinal   int                     `json:"ordinal"`
@@ -12854,9 +12491,12 @@ func (v *MeshVersionView) GetMesh() MeshVersionViewMesh { return v.Mesh }
 
 // MeshVersionViewMesh includes the requested fields of the GraphQL type Mesh.
 type MeshVersionViewMesh struct {
-	Id           string                                     `json:"id"`
-	Name         string                                     `json:"name"`
-	DraftVersion MeshVersionViewMeshDraftVersionMeshVersion `json:"draftVersion"`
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	// The version used wherever none is named. Each save of the mesh's model set or
+	// graph makes a new latest version. When the latest version is deleted, the
+	// newest version left becomes the latest.
+	LatestVersion MeshVersionViewMeshLatestVersionMeshVersion `json:"latestVersion"`
 }
 
 // GetId returns MeshVersionViewMesh.Id, and is useful for accessing the field via an interface.
@@ -12865,18 +12505,23 @@ func (v *MeshVersionViewMesh) GetId() string { return v.Id }
 // GetName returns MeshVersionViewMesh.Name, and is useful for accessing the field via an interface.
 func (v *MeshVersionViewMesh) GetName() string { return v.Name }
 
-// GetDraftVersion returns MeshVersionViewMesh.DraftVersion, and is useful for accessing the field via an interface.
-func (v *MeshVersionViewMesh) GetDraftVersion() MeshVersionViewMeshDraftVersionMeshVersion {
-	return v.DraftVersion
+// GetLatestVersion returns MeshVersionViewMesh.LatestVersion, and is useful for accessing the field via an interface.
+func (v *MeshVersionViewMesh) GetLatestVersion() MeshVersionViewMeshLatestVersionMeshVersion {
+	return v.LatestVersion
 }
 
-// MeshVersionViewMeshDraftVersionMeshVersion includes the requested fields of the GraphQL type MeshVersion.
-type MeshVersionViewMeshDraftVersionMeshVersion struct {
+// MeshVersionViewMeshLatestVersionMeshVersion includes the requested fields of the GraphQL type MeshVersion.
+// The GraphQL type's documentation follows.
+//
+// A version of a mesh. Its model set, inputs and links never change once it is
+// saved: saving a mesh's model set or graph makes a new version. Only its label
+// can change.
+type MeshVersionViewMeshLatestVersionMeshVersion struct {
 	Id string `json:"id"`
 }
 
-// GetId returns MeshVersionViewMeshDraftVersionMeshVersion.Id, and is useful for accessing the field via an interface.
-func (v *MeshVersionViewMeshDraftVersionMeshVersion) GetId() string { return v.Id }
+// GetId returns MeshVersionViewMeshLatestVersionMeshVersion.Id, and is useful for accessing the field via an interface.
+func (v *MeshVersionViewMeshLatestVersionMeshVersion) GetId() string { return v.Id }
 
 // MeshVersionViewModelSet includes the requested fields of the GraphQL type ModelSet.
 type MeshVersionViewModelSet struct {
@@ -12888,13 +12533,16 @@ func (v *MeshVersionViewModelSet) GetId() string { return v.Id }
 
 // MeshView includes the GraphQL fields of Mesh requested by the fragment MeshView.
 type MeshView struct {
-	Id           string                          `json:"id"`
-	Name         string                          `json:"name"`
-	Description  *string                         `json:"description"`
-	Tags         []*Tag                          `json:"tags"`
-	CreatedAt    string                          `json:"createdAt"`
-	UpdatedAt    string                          `json:"updatedAt"`
-	DraftVersion MeshViewDraftVersionMeshVersion `json:"draftVersion"`
+	Id          string  `json:"id"`
+	Name        string  `json:"name"`
+	Description *string `json:"description"`
+	Tags        []*Tag  `json:"tags"`
+	CreatedAt   string  `json:"createdAt"`
+	UpdatedAt   string  `json:"updatedAt"`
+	// The version used wherever none is named. Each save of the mesh's model set or
+	// graph makes a new latest version. When the latest version is deleted, the
+	// newest version left becomes the latest.
+	LatestVersion MeshViewLatestVersionMeshVersion `json:"latestVersion"`
 	// The memory this mesh reads and writes, or null where it holds none. The
 	// attachment is not versioned: every version of the mesh reads the same memory.
 	MemoryStore *MeshViewMemoryStore `json:"memoryStore"`
@@ -12920,8 +12568,8 @@ func (v *MeshView) GetCreatedAt() string { return v.CreatedAt }
 // GetUpdatedAt returns MeshView.UpdatedAt, and is useful for accessing the field via an interface.
 func (v *MeshView) GetUpdatedAt() string { return v.UpdatedAt }
 
-// GetDraftVersion returns MeshView.DraftVersion, and is useful for accessing the field via an interface.
-func (v *MeshView) GetDraftVersion() MeshViewDraftVersionMeshVersion { return v.DraftVersion }
+// GetLatestVersion returns MeshView.LatestVersion, and is useful for accessing the field via an interface.
+func (v *MeshView) GetLatestVersion() MeshViewLatestVersionMeshVersion { return v.LatestVersion }
 
 // GetMemoryStore returns MeshView.MemoryStore, and is useful for accessing the field via an interface.
 func (v *MeshView) GetMemoryStore() *MeshViewMemoryStore { return v.MemoryStore }
@@ -12947,71 +12595,70 @@ func (v *MeshViewBoundariesBoundary) GetId() string { return v.Id }
 // GetName returns MeshViewBoundariesBoundary.Name, and is useful for accessing the field via an interface.
 func (v *MeshViewBoundariesBoundary) GetName() string { return v.Name }
 
-// MeshViewDraftVersionMeshVersion includes the requested fields of the GraphQL type MeshVersion.
-type MeshViewDraftVersionMeshVersion struct {
-	Id       string                                       `json:"id"`
-	ModelSet MeshViewDraftVersionMeshVersionModelSet      `json:"modelSet"`
-	Links    []MeshViewDraftVersionMeshVersionLinksLink   `json:"links"`
-	Inputs   []MeshViewDraftVersionMeshVersionInputsInput `json:"inputs"`
+// MeshViewLatestVersionMeshVersion includes the requested fields of the GraphQL type MeshVersion.
+// The GraphQL type's documentation follows.
+//
+// A version of a mesh. Its model set, inputs and links never change once it is
+// saved: saving a mesh's model set or graph makes a new version. Only its label
+// can change.
+type MeshViewLatestVersionMeshVersion struct {
+	Id       string                                        `json:"id"`
+	Ordinal  int                                           `json:"ordinal"`
+	ModelSet MeshViewLatestVersionMeshVersionModelSet      `json:"modelSet"`
+	Links    []MeshViewLatestVersionMeshVersionLinksLink   `json:"links"`
+	Inputs   []MeshViewLatestVersionMeshVersionInputsInput `json:"inputs"`
 }
 
-// GetId returns MeshViewDraftVersionMeshVersion.Id, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersion) GetId() string { return v.Id }
+// GetId returns MeshViewLatestVersionMeshVersion.Id, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersion) GetId() string { return v.Id }
 
-// GetModelSet returns MeshViewDraftVersionMeshVersion.ModelSet, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersion) GetModelSet() MeshViewDraftVersionMeshVersionModelSet {
+// GetOrdinal returns MeshViewLatestVersionMeshVersion.Ordinal, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersion) GetOrdinal() int { return v.Ordinal }
+
+// GetModelSet returns MeshViewLatestVersionMeshVersion.ModelSet, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersion) GetModelSet() MeshViewLatestVersionMeshVersionModelSet {
 	return v.ModelSet
 }
 
-// GetLinks returns MeshViewDraftVersionMeshVersion.Links, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersion) GetLinks() []MeshViewDraftVersionMeshVersionLinksLink {
+// GetLinks returns MeshViewLatestVersionMeshVersion.Links, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersion) GetLinks() []MeshViewLatestVersionMeshVersionLinksLink {
 	return v.Links
 }
 
-// GetInputs returns MeshViewDraftVersionMeshVersion.Inputs, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersion) GetInputs() []MeshViewDraftVersionMeshVersionInputsInput {
+// GetInputs returns MeshViewLatestVersionMeshVersion.Inputs, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersion) GetInputs() []MeshViewLatestVersionMeshVersionInputsInput {
 	return v.Inputs
 }
 
-// MeshViewDraftVersionMeshVersionInputsInput includes the requested fields of the GraphQL type Input.
-type MeshViewDraftVersionMeshVersionInputsInput struct {
+// MeshViewLatestVersionMeshVersionInputsInput includes the requested fields of the GraphQL type Input.
+type MeshViewLatestVersionMeshVersionInputsInput struct {
 	MeshInputView `json:"-"`
 }
 
-// GetName returns MeshViewDraftVersionMeshVersionInputsInput.Name, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionInputsInput) GetName() string { return v.MeshInputView.Name }
+// GetName returns MeshViewLatestVersionMeshVersionInputsInput.Name, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersionInputsInput) GetName() string { return v.MeshInputView.Name }
 
-// GetCreatedAt returns MeshViewDraftVersionMeshVersionInputsInput.CreatedAt, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionInputsInput) GetCreatedAt() string {
-	return v.MeshInputView.CreatedAt
-}
-
-// GetUpdatedAt returns MeshViewDraftVersionMeshVersionInputsInput.UpdatedAt, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionInputsInput) GetUpdatedAt() string {
-	return v.MeshInputView.UpdatedAt
-}
-
-// GetAgentVersion returns MeshViewDraftVersionMeshVersionInputsInput.AgentVersion, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionInputsInput) GetAgentVersion() MeshInputViewAgentVersion {
+// GetAgentVersion returns MeshViewLatestVersionMeshVersionInputsInput.AgentVersion, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersionInputsInput) GetAgentVersion() MeshInputViewAgentVersion {
 	return v.MeshInputView.AgentVersion
 }
 
-// GetInputResponses returns MeshViewDraftVersionMeshVersionInputsInput.InputResponses, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionInputsInput) GetInputResponses() []MeshInputViewInputResponsesInputResponse {
+// GetInputResponses returns MeshViewLatestVersionMeshVersionInputsInput.InputResponses, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersionInputsInput) GetInputResponses() []MeshInputViewInputResponsesInputResponse {
 	return v.MeshInputView.InputResponses
 }
 
-func (v *MeshViewDraftVersionMeshVersionInputsInput) UnmarshalJSON(b []byte) error {
+func (v *MeshViewLatestVersionMeshVersionInputsInput) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
 		return nil
 	}
 
 	var firstPass struct {
-		*MeshViewDraftVersionMeshVersionInputsInput
+		*MeshViewLatestVersionMeshVersionInputsInput
 		graphql.NoUnmarshalJSON
 	}
-	firstPass.MeshViewDraftVersionMeshVersionInputsInput = v
+	firstPass.MeshViewLatestVersionMeshVersionInputsInput = v
 
 	err := json.Unmarshal(b, &firstPass)
 	if err != nil {
@@ -13026,19 +12673,15 @@ func (v *MeshViewDraftVersionMeshVersionInputsInput) UnmarshalJSON(b []byte) err
 	return nil
 }
 
-type __premarshalMeshViewDraftVersionMeshVersionInputsInput struct {
+type __premarshalMeshViewLatestVersionMeshVersionInputsInput struct {
 	Name string `json:"name"`
-
-	CreatedAt string `json:"createdAt"`
-
-	UpdatedAt string `json:"updatedAt"`
 
 	AgentVersion MeshInputViewAgentVersion `json:"agentVersion"`
 
 	InputResponses []MeshInputViewInputResponsesInputResponse `json:"inputResponses"`
 }
 
-func (v *MeshViewDraftVersionMeshVersionInputsInput) MarshalJSON() ([]byte, error) {
+func (v *MeshViewLatestVersionMeshVersionInputsInput) MarshalJSON() ([]byte, error) {
 	premarshaled, err := v.__premarshalJSON()
 	if err != nil {
 		return nil, err
@@ -13046,76 +12689,59 @@ func (v *MeshViewDraftVersionMeshVersionInputsInput) MarshalJSON() ([]byte, erro
 	return json.Marshal(premarshaled)
 }
 
-func (v *MeshViewDraftVersionMeshVersionInputsInput) __premarshalJSON() (*__premarshalMeshViewDraftVersionMeshVersionInputsInput, error) {
-	var retval __premarshalMeshViewDraftVersionMeshVersionInputsInput
+func (v *MeshViewLatestVersionMeshVersionInputsInput) __premarshalJSON() (*__premarshalMeshViewLatestVersionMeshVersionInputsInput, error) {
+	var retval __premarshalMeshViewLatestVersionMeshVersionInputsInput
 
 	retval.Name = v.MeshInputView.Name
-	retval.CreatedAt = v.MeshInputView.CreatedAt
-	retval.UpdatedAt = v.MeshInputView.UpdatedAt
 	retval.AgentVersion = v.MeshInputView.AgentVersion
 	retval.InputResponses = v.MeshInputView.InputResponses
 	return &retval, nil
 }
 
-// MeshViewDraftVersionMeshVersionLinksLink includes the requested fields of the GraphQL type Link.
-type MeshViewDraftVersionMeshVersionLinksLink struct {
+// MeshViewLatestVersionMeshVersionLinksLink includes the requested fields of the GraphQL type Link.
+type MeshViewLatestVersionMeshVersionLinksLink struct {
 	MeshLinkView `json:"-"`
 }
 
-// GetStableID returns MeshViewDraftVersionMeshVersionLinksLink.StableID, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionLinksLink) GetStableID() string {
-	return v.MeshLinkView.StableID
-}
+// GetName returns MeshViewLatestVersionMeshVersionLinksLink.Name, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersionLinksLink) GetName() string { return v.MeshLinkView.Name }
 
-// GetName returns MeshViewDraftVersionMeshVersionLinksLink.Name, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionLinksLink) GetName() string { return v.MeshLinkView.Name }
-
-// GetDescription returns MeshViewDraftVersionMeshVersionLinksLink.Description, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionLinksLink) GetDescription() *string {
+// GetDescription returns MeshViewLatestVersionMeshVersionLinksLink.Description, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersionLinksLink) GetDescription() *string {
 	return v.MeshLinkView.Description
 }
 
-// GetTransfersControl returns MeshViewDraftVersionMeshVersionLinksLink.TransfersControl, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionLinksLink) GetTransfersControl() bool {
+// GetTransfersControl returns MeshViewLatestVersionMeshVersionLinksLink.TransfersControl, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersionLinksLink) GetTransfersControl() bool {
 	return v.MeshLinkView.TransfersControl
 }
 
-// GetCreatedAt returns MeshViewDraftVersionMeshVersionLinksLink.CreatedAt, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionLinksLink) GetCreatedAt() string {
-	return v.MeshLinkView.CreatedAt
-}
-
-// GetUpdatedAt returns MeshViewDraftVersionMeshVersionLinksLink.UpdatedAt, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionLinksLink) GetUpdatedAt() string {
-	return v.MeshLinkView.UpdatedAt
-}
-
-// GetFromAgentVersion returns MeshViewDraftVersionMeshVersionLinksLink.FromAgentVersion, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionLinksLink) GetFromAgentVersion() MeshLinkViewFromAgentVersion {
+// GetFromAgentVersion returns MeshViewLatestVersionMeshVersionLinksLink.FromAgentVersion, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersionLinksLink) GetFromAgentVersion() MeshLinkViewFromAgentVersion {
 	return v.MeshLinkView.FromAgentVersion
 }
 
-// GetToAgentVersion returns MeshViewDraftVersionMeshVersionLinksLink.ToAgentVersion, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionLinksLink) GetToAgentVersion() MeshLinkViewToAgentVersion {
+// GetToAgentVersion returns MeshViewLatestVersionMeshVersionLinksLink.ToAgentVersion, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersionLinksLink) GetToAgentVersion() MeshLinkViewToAgentVersion {
 	return v.MeshLinkView.ToAgentVersion
 }
 
-// GetLinkResponses returns MeshViewDraftVersionMeshVersionLinksLink.LinkResponses, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionLinksLink) GetLinkResponses() []MeshLinkViewLinkResponsesLinkResponse {
+// GetLinkResponses returns MeshViewLatestVersionMeshVersionLinksLink.LinkResponses, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersionLinksLink) GetLinkResponses() []MeshLinkViewLinkResponsesLinkResponse {
 	return v.MeshLinkView.LinkResponses
 }
 
-func (v *MeshViewDraftVersionMeshVersionLinksLink) UnmarshalJSON(b []byte) error {
+func (v *MeshViewLatestVersionMeshVersionLinksLink) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
 		return nil
 	}
 
 	var firstPass struct {
-		*MeshViewDraftVersionMeshVersionLinksLink
+		*MeshViewLatestVersionMeshVersionLinksLink
 		graphql.NoUnmarshalJSON
 	}
-	firstPass.MeshViewDraftVersionMeshVersionLinksLink = v
+	firstPass.MeshViewLatestVersionMeshVersionLinksLink = v
 
 	err := json.Unmarshal(b, &firstPass)
 	if err != nil {
@@ -13130,18 +12756,12 @@ func (v *MeshViewDraftVersionMeshVersionLinksLink) UnmarshalJSON(b []byte) error
 	return nil
 }
 
-type __premarshalMeshViewDraftVersionMeshVersionLinksLink struct {
-	StableID string `json:"stableID"`
-
+type __premarshalMeshViewLatestVersionMeshVersionLinksLink struct {
 	Name string `json:"name"`
 
 	Description *string `json:"description"`
 
 	TransfersControl bool `json:"transfersControl"`
-
-	CreatedAt string `json:"createdAt"`
-
-	UpdatedAt string `json:"updatedAt"`
 
 	FromAgentVersion MeshLinkViewFromAgentVersion `json:"fromAgentVersion"`
 
@@ -13150,7 +12770,7 @@ type __premarshalMeshViewDraftVersionMeshVersionLinksLink struct {
 	LinkResponses []MeshLinkViewLinkResponsesLinkResponse `json:"linkResponses"`
 }
 
-func (v *MeshViewDraftVersionMeshVersionLinksLink) MarshalJSON() ([]byte, error) {
+func (v *MeshViewLatestVersionMeshVersionLinksLink) MarshalJSON() ([]byte, error) {
 	premarshaled, err := v.__premarshalJSON()
 	if err != nil {
 		return nil, err
@@ -13158,32 +12778,29 @@ func (v *MeshViewDraftVersionMeshVersionLinksLink) MarshalJSON() ([]byte, error)
 	return json.Marshal(premarshaled)
 }
 
-func (v *MeshViewDraftVersionMeshVersionLinksLink) __premarshalJSON() (*__premarshalMeshViewDraftVersionMeshVersionLinksLink, error) {
-	var retval __premarshalMeshViewDraftVersionMeshVersionLinksLink
+func (v *MeshViewLatestVersionMeshVersionLinksLink) __premarshalJSON() (*__premarshalMeshViewLatestVersionMeshVersionLinksLink, error) {
+	var retval __premarshalMeshViewLatestVersionMeshVersionLinksLink
 
-	retval.StableID = v.MeshLinkView.StableID
 	retval.Name = v.MeshLinkView.Name
 	retval.Description = v.MeshLinkView.Description
 	retval.TransfersControl = v.MeshLinkView.TransfersControl
-	retval.CreatedAt = v.MeshLinkView.CreatedAt
-	retval.UpdatedAt = v.MeshLinkView.UpdatedAt
 	retval.FromAgentVersion = v.MeshLinkView.FromAgentVersion
 	retval.ToAgentVersion = v.MeshLinkView.ToAgentVersion
 	retval.LinkResponses = v.MeshLinkView.LinkResponses
 	return &retval, nil
 }
 
-// MeshViewDraftVersionMeshVersionModelSet includes the requested fields of the GraphQL type ModelSet.
-type MeshViewDraftVersionMeshVersionModelSet struct {
+// MeshViewLatestVersionMeshVersionModelSet includes the requested fields of the GraphQL type ModelSet.
+type MeshViewLatestVersionMeshVersionModelSet struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
 }
 
-// GetId returns MeshViewDraftVersionMeshVersionModelSet.Id, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionModelSet) GetId() string { return v.Id }
+// GetId returns MeshViewLatestVersionMeshVersionModelSet.Id, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersionModelSet) GetId() string { return v.Id }
 
-// GetName returns MeshViewDraftVersionMeshVersionModelSet.Name, and is useful for accessing the field via an interface.
-func (v *MeshViewDraftVersionMeshVersionModelSet) GetName() string { return v.Name }
+// GetName returns MeshViewLatestVersionMeshVersionModelSet.Name, and is useful for accessing the field via an interface.
+func (v *MeshViewLatestVersionMeshVersionModelSet) GetName() string { return v.Name }
 
 // MeshViewMemoryStore includes the requested fields of the GraphQL type MemoryStore.
 type MeshViewMemoryStore struct {
@@ -14624,6 +14241,9 @@ func (v *ModelUpdateProfileResponse) GetUpdateModelProfile() ModelProfileFields 
 
 // ModifyAgentResponse is returned by ModifyAgent on success.
 type ModifyAgentResponse struct {
+	// Makes a new version of an agent, which becomes its latest. With
+	// updateMeshes, each mesh whose latest version uses another version of the
+	// agent gets a new latest version that uses the new one in its place.
 	UpdateAgent ModifyAgentUpdateAgentAgentVersion `json:"updateAgent"`
 }
 
@@ -14680,14 +14300,6 @@ func (v *ModifyEvalMeshMonitorResponse) GetUpdateEvalMeshMonitor() EvalMeshMonit
 	return v.UpdateEvalMeshMonitor
 }
 
-// ModifyInputResponse is returned by ModifyInput on success.
-type ModifyInputResponse struct {
-	UpdateInput InputDetails `json:"updateInput"`
-}
-
-// GetUpdateInput returns ModifyInputResponse.UpdateInput, and is useful for accessing the field via an interface.
-func (v *ModifyInputResponse) GetUpdateInput() InputDetails { return v.UpdateInput }
-
 // ModifyInstalledParticleResponse is returned by ModifyInstalledParticle on success.
 type ModifyInstalledParticleResponse struct {
 	// General update on an installed particle. Any subset of fields may be
@@ -14711,14 +14323,6 @@ type ModifyJudgeMetricResponse struct {
 func (v *ModifyJudgeMetricResponse) GetUpdateJudgeMetric() JudgeMetricDetails {
 	return v.UpdateJudgeMetric
 }
-
-// ModifyLinkResponse is returned by ModifyLink on success.
-type ModifyLinkResponse struct {
-	UpdateLinkByStableID LinkDetails `json:"updateLinkByStableID"`
-}
-
-// GetUpdateLinkByStableID returns ModifyLinkResponse.UpdateLinkByStableID, and is useful for accessing the field via an interface.
-func (v *ModifyLinkResponse) GetUpdateLinkByStableID() LinkDetails { return v.UpdateLinkByStableID }
 
 // ModifyMcpConnectionResponse is returned by ModifyMcpConnection on success.
 type ModifyMcpConnectionResponse struct {
@@ -14770,6 +14374,7 @@ func (v *ModifyMemoryStoreResponse) GetUpdateMemoryStore() MemoryStoreDetails {
 
 // ModifyMeshResponse is returned by ModifyMesh on success.
 type ModifyMeshResponse struct {
+	// Changes a mesh, and returns its latest version.
 	UpdateMesh ModifyMeshUpdateMeshMeshVersion `json:"updateMesh"`
 }
 
@@ -14777,6 +14382,11 @@ type ModifyMeshResponse struct {
 func (v *ModifyMeshResponse) GetUpdateMesh() ModifyMeshUpdateMeshMeshVersion { return v.UpdateMesh }
 
 // ModifyMeshUpdateMeshMeshVersion includes the requested fields of the GraphQL type MeshVersion.
+// The GraphQL type's documentation follows.
+//
+// A version of a mesh. Its model set, inputs and links never change once it is
+// saved: saving a mesh's model set or graph makes a new version. Only its label
+// can change.
 type ModifyMeshUpdateMeshMeshVersion struct {
 	Mesh MeshDetails `json:"mesh"`
 }
@@ -15070,7 +14680,7 @@ func (v *NewRoute) GetSegments() []NewRouteSegment { return v.Segments }
 func (v *NewRoute) GetMeshID() string { return v.MeshID }
 
 type NewRouteSegment struct {
-	// The version this share of the traffic is sent to. Left out, it is the draft.
+	// The version this share of the traffic is sent to. Left out, it is the mesh's latest version.
 	MeshVersionID *string `json:"meshVersionID,omitempty"`
 	// This segment's share of the traffic, as a percentage. A route's segments have to
 	// add up to 100.
@@ -15733,7 +15343,8 @@ func (v *RouteViewMesh) GetName() string { return v.Name }
 
 // RouteViewSegmentsRouteSegment includes the requested fields of the GraphQL type RouteSegment.
 type RouteViewSegmentsRouteSegment struct {
-	// The version this share of the traffic is sent to. Null means the draft.
+	// The version this share of the traffic is sent to. Null means the mesh's latest
+	// version.
 	MeshVersionID *string `json:"meshVersionID"`
 	// This segment's share of the traffic, as a percentage. A route's segments add up
 	// to 100.
@@ -19270,18 +18881,6 @@ type __CreateEvalMeshMonitorInput struct {
 // GetInput returns __CreateEvalMeshMonitorInput.Input, and is useful for accessing the field via an interface.
 func (v *__CreateEvalMeshMonitorInput) GetInput() NewEvalMeshMonitor { return v.Input }
 
-// __CreateInputInput is used internally by genqlient
-type __CreateInputInput struct {
-	MeshId string    `json:"meshId"`
-	Input  *NewInput `json:"input"`
-}
-
-// GetMeshId returns __CreateInputInput.MeshId, and is useful for accessing the field via an interface.
-func (v *__CreateInputInput) GetMeshId() string { return v.MeshId }
-
-// GetInput returns __CreateInputInput.Input, and is useful for accessing the field via an interface.
-func (v *__CreateInputInput) GetInput() *NewInput { return v.Input }
-
 // __CreateInstalledParticleInput is used internally by genqlient
 type __CreateInstalledParticleInput struct {
 	Input *CreateInstalledParticleInput `json:"input"`
@@ -19297,18 +18896,6 @@ type __CreateJudgeMetricInput struct {
 
 // GetInput returns __CreateJudgeMetricInput.Input, and is useful for accessing the field via an interface.
 func (v *__CreateJudgeMetricInput) GetInput() NewJudgeMetric { return v.Input }
-
-// __CreateLinkInput is used internally by genqlient
-type __CreateLinkInput struct {
-	MeshId string   `json:"meshId"`
-	Input  *NewLink `json:"input"`
-}
-
-// GetMeshId returns __CreateLinkInput.MeshId, and is useful for accessing the field via an interface.
-func (v *__CreateLinkInput) GetMeshId() string { return v.MeshId }
-
-// GetInput returns __CreateLinkInput.Input, and is useful for accessing the field via an interface.
-func (v *__CreateLinkInput) GetInput() *NewLink { return v.Input }
 
 // __CreateMcpConnectionInput is used internally by genqlient
 type __CreateMcpConnectionInput struct {
@@ -19474,18 +19061,6 @@ type __DeleteEvalMeshMonitorInput struct {
 // GetId returns __DeleteEvalMeshMonitorInput.Id, and is useful for accessing the field via an interface.
 func (v *__DeleteEvalMeshMonitorInput) GetId() string { return v.Id }
 
-// __DeleteInputInput is used internally by genqlient
-type __DeleteInputInput struct {
-	MeshId string `json:"meshId"`
-	Name   string `json:"name"`
-}
-
-// GetMeshId returns __DeleteInputInput.MeshId, and is useful for accessing the field via an interface.
-func (v *__DeleteInputInput) GetMeshId() string { return v.MeshId }
-
-// GetName returns __DeleteInputInput.Name, and is useful for accessing the field via an interface.
-func (v *__DeleteInputInput) GetName() string { return v.Name }
-
 // __DeleteInstalledParticleInput is used internally by genqlient
 type __DeleteInstalledParticleInput struct {
 	Id string `json:"id"`
@@ -19501,14 +19076,6 @@ type __DeleteJudgeMetricInput struct {
 
 // GetId returns __DeleteJudgeMetricInput.Id, and is useful for accessing the field via an interface.
 func (v *__DeleteJudgeMetricInput) GetId() string { return v.Id }
-
-// __DeleteLinkInput is used internally by genqlient
-type __DeleteLinkInput struct {
-	StableId string `json:"stableId"`
-}
-
-// GetStableId returns __DeleteLinkInput.StableId, and is useful for accessing the field via an interface.
-func (v *__DeleteLinkInput) GetStableId() string { return v.StableId }
 
 // __DeleteMcpConnectionInput is used internally by genqlient
 type __DeleteMcpConnectionInput struct {
@@ -20072,22 +19639,6 @@ type __GetMeshInput struct {
 // GetId returns __GetMeshInput.Id, and is useful for accessing the field via an interface.
 func (v *__GetMeshInput) GetId() string { return v.Id }
 
-// __GetMeshInputsInput is used internally by genqlient
-type __GetMeshInputsInput struct {
-	MeshId string `json:"meshId"`
-}
-
-// GetMeshId returns __GetMeshInputsInput.MeshId, and is useful for accessing the field via an interface.
-func (v *__GetMeshInputsInput) GetMeshId() string { return v.MeshId }
-
-// __GetMeshLinksInput is used internally by genqlient
-type __GetMeshLinksInput struct {
-	MeshId string `json:"meshId"`
-}
-
-// GetMeshId returns __GetMeshLinksInput.MeshId, and is useful for accessing the field via an interface.
-func (v *__GetMeshLinksInput) GetMeshId() string { return v.MeshId }
-
 // __GetModelProfileByProviderAndNameInput is used internally by genqlient
 type __GetModelProfileByProviderAndNameInput struct {
 	ProviderId string `json:"providerId"`
@@ -20596,58 +20147,6 @@ type __MeshGetInput struct {
 // GetId returns __MeshGetInput.Id, and is useful for accessing the field via an interface.
 func (v *__MeshGetInput) GetId() string { return v.Id }
 
-// __MeshInputAddInput is used internally by genqlient
-type __MeshInputAddInput struct {
-	MeshId string    `json:"meshId"`
-	Input  *NewInput `json:"input"`
-}
-
-// GetMeshId returns __MeshInputAddInput.MeshId, and is useful for accessing the field via an interface.
-func (v *__MeshInputAddInput) GetMeshId() string { return v.MeshId }
-
-// GetInput returns __MeshInputAddInput.Input, and is useful for accessing the field via an interface.
-func (v *__MeshInputAddInput) GetInput() *NewInput { return v.Input }
-
-// __MeshInputUpdateInput is used internally by genqlient
-type __MeshInputUpdateInput struct {
-	MeshId string       `json:"meshId"`
-	Name   string       `json:"name"`
-	Input  *UpdateInput `json:"input"`
-}
-
-// GetMeshId returns __MeshInputUpdateInput.MeshId, and is useful for accessing the field via an interface.
-func (v *__MeshInputUpdateInput) GetMeshId() string { return v.MeshId }
-
-// GetName returns __MeshInputUpdateInput.Name, and is useful for accessing the field via an interface.
-func (v *__MeshInputUpdateInput) GetName() string { return v.Name }
-
-// GetInput returns __MeshInputUpdateInput.Input, and is useful for accessing the field via an interface.
-func (v *__MeshInputUpdateInput) GetInput() *UpdateInput { return v.Input }
-
-// __MeshLinkAddInput is used internally by genqlient
-type __MeshLinkAddInput struct {
-	MeshId string   `json:"meshId"`
-	Input  *NewLink `json:"input"`
-}
-
-// GetMeshId returns __MeshLinkAddInput.MeshId, and is useful for accessing the field via an interface.
-func (v *__MeshLinkAddInput) GetMeshId() string { return v.MeshId }
-
-// GetInput returns __MeshLinkAddInput.Input, and is useful for accessing the field via an interface.
-func (v *__MeshLinkAddInput) GetInput() *NewLink { return v.Input }
-
-// __MeshLinkUpdateInput is used internally by genqlient
-type __MeshLinkUpdateInput struct {
-	StableId string      `json:"stableId"`
-	Input    *UpdateLink `json:"input"`
-}
-
-// GetStableId returns __MeshLinkUpdateInput.StableId, and is useful for accessing the field via an interface.
-func (v *__MeshLinkUpdateInput) GetStableId() string { return v.StableId }
-
-// GetInput returns __MeshLinkUpdateInput.Input, and is useful for accessing the field via an interface.
-func (v *__MeshLinkUpdateInput) GetInput() *UpdateLink { return v.Input }
-
 // __MeshListInput is used internally by genqlient
 type __MeshListInput struct {
 	First int     `json:"first"`
@@ -20688,21 +20187,17 @@ func (v *__MeshModelSetListInput) GetAfter() *string { return v.After }
 // GetQuery returns __MeshModelSetListInput.Query, and is useful for accessing the field via an interface.
 func (v *__MeshModelSetListInput) GetQuery() *string { return v.Query }
 
-// __MeshSetAgentVersionInput is used internally by genqlient
-type __MeshSetAgentVersionInput struct {
-	MeshId string `json:"meshId"`
-	From   string `json:"from"`
-	To     string `json:"to"`
+// __MeshSaveVersionInput is used internally by genqlient
+type __MeshSaveVersionInput struct {
+	MeshId string      `json:"meshId"`
+	Input  *UpdateMesh `json:"input"`
 }
 
-// GetMeshId returns __MeshSetAgentVersionInput.MeshId, and is useful for accessing the field via an interface.
-func (v *__MeshSetAgentVersionInput) GetMeshId() string { return v.MeshId }
+// GetMeshId returns __MeshSaveVersionInput.MeshId, and is useful for accessing the field via an interface.
+func (v *__MeshSaveVersionInput) GetMeshId() string { return v.MeshId }
 
-// GetFrom returns __MeshSetAgentVersionInput.From, and is useful for accessing the field via an interface.
-func (v *__MeshSetAgentVersionInput) GetFrom() string { return v.From }
-
-// GetTo returns __MeshSetAgentVersionInput.To, and is useful for accessing the field via an interface.
-func (v *__MeshSetAgentVersionInput) GetTo() string { return v.To }
+// GetInput returns __MeshSaveVersionInput.Input, and is useful for accessing the field via an interface.
+func (v *__MeshSaveVersionInput) GetInput() *UpdateMesh { return v.Input }
 
 // __MeshVersionDeleteInput is used internally by genqlient
 type __MeshVersionDeleteInput struct {
@@ -20751,14 +20246,6 @@ func (v *__MeshVersionListInput) GetAfter() *string { return v.After }
 
 // GetQuery returns __MeshVersionListInput.Query, and is useful for accessing the field via an interface.
 func (v *__MeshVersionListInput) GetQuery() *string { return v.Query }
-
-// __MeshVersionMakeDraftInput is used internally by genqlient
-type __MeshVersionMakeDraftInput struct {
-	Id string `json:"id"`
-}
-
-// GetId returns __MeshVersionMakeDraftInput.Id, and is useful for accessing the field via an interface.
-func (v *__MeshVersionMakeDraftInput) GetId() string { return v.Id }
 
 // __ModelCreateProfileInput is used internally by genqlient
 type __ModelCreateProfileInput struct {
@@ -20996,22 +20483,6 @@ func (v *__ModifyEvalMeshMonitorInput) GetId() string { return v.Id }
 // GetInput returns __ModifyEvalMeshMonitorInput.Input, and is useful for accessing the field via an interface.
 func (v *__ModifyEvalMeshMonitorInput) GetInput() UpdateEvalMeshMonitor { return v.Input }
 
-// __ModifyInputInput is used internally by genqlient
-type __ModifyInputInput struct {
-	MeshId string       `json:"meshId"`
-	Name   string       `json:"name"`
-	Input  *UpdateInput `json:"input"`
-}
-
-// GetMeshId returns __ModifyInputInput.MeshId, and is useful for accessing the field via an interface.
-func (v *__ModifyInputInput) GetMeshId() string { return v.MeshId }
-
-// GetName returns __ModifyInputInput.Name, and is useful for accessing the field via an interface.
-func (v *__ModifyInputInput) GetName() string { return v.Name }
-
-// GetInput returns __ModifyInputInput.Input, and is useful for accessing the field via an interface.
-func (v *__ModifyInputInput) GetInput() *UpdateInput { return v.Input }
-
 // __ModifyInstalledParticleInput is used internally by genqlient
 type __ModifyInstalledParticleInput struct {
 	Input *UpdateInstalledParticleInput `json:"input"`
@@ -21031,18 +20502,6 @@ func (v *__ModifyJudgeMetricInput) GetId() string { return v.Id }
 
 // GetInput returns __ModifyJudgeMetricInput.Input, and is useful for accessing the field via an interface.
 func (v *__ModifyJudgeMetricInput) GetInput() *UpdateJudgeMetric { return v.Input }
-
-// __ModifyLinkInput is used internally by genqlient
-type __ModifyLinkInput struct {
-	StableId string      `json:"stableId"`
-	Input    *UpdateLink `json:"input"`
-}
-
-// GetStableId returns __ModifyLinkInput.StableId, and is useful for accessing the field via an interface.
-func (v *__ModifyLinkInput) GetStableId() string { return v.StableId }
-
-// GetInput returns __ModifyLinkInput.Input, and is useful for accessing the field via an interface.
-func (v *__ModifyLinkInput) GetInput() *UpdateLink { return v.Input }
 
 // __ModifyMcpConnectionInput is used internally by genqlient
 type __ModifyMcpConnectionInput struct {
@@ -23780,58 +23239,6 @@ func CreateEvalMeshMonitor(
 	return data_, err_
 }
 
-// The mutation executed by CreateInput.
-const CreateInput_Operation = `
-mutation CreateInput ($meshId: MeshID!, $input: NewInput!) {
-	addMeshInput(meshID: $meshId, input: $input) {
-		... InputDetails
-	}
-}
-fragment InputDetails on Input {
-	name
-	createdAt
-	updatedAt
-	agentVersion {
-		id
-		agent {
-			id
-		}
-	}
-	inputResponses {
-		name
-		description
-		messageType
-	}
-}
-`
-
-func CreateInput(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	meshId string,
-	input *NewInput,
-) (data_ *CreateInputResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "CreateInput",
-		Query:  CreateInput_Operation,
-		Variables: &__CreateInputInput{
-			MeshId: meshId,
-			Input:  input,
-		},
-	}
-
-	data_ = &CreateInputResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
 // The mutation executed by CreateInstalledParticle.
 const CreateInstalledParticle_Operation = `
 mutation CreateInstalledParticle ($input: CreateInstalledParticleInput!) {
@@ -23942,67 +23349,6 @@ func CreateJudgeMetric(
 	}
 
 	data_ = &CreateJudgeMetricResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
-// The mutation executed by CreateLink.
-const CreateLink_Operation = `
-mutation CreateLink ($meshId: MeshID!, $input: NewLink!) {
-	addMeshLink(meshID: $meshId, newLink: $input) {
-		... LinkDetails
-	}
-}
-fragment LinkDetails on Link {
-	stableID
-	name
-	description
-	createdAt
-	updatedAt
-	transfersControl
-	fromAgentVersion {
-		id
-		agent {
-			id
-		}
-	}
-	toAgentVersion {
-		id
-		agent {
-			id
-		}
-	}
-	linkResponses {
-		name
-		description
-		messageType
-	}
-}
-`
-
-func CreateLink(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	meshId string,
-	input *NewLink,
-) (data_ *CreateLinkResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "CreateLink",
-		Query:  CreateLink_Operation,
-		Variables: &__CreateLinkInput{
-			MeshId: meshId,
-			Input:  input,
-		},
-	}
-
-	data_ = &CreateLinkResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -24341,7 +23687,7 @@ fragment MeshDetails on Mesh {
 	tags
 	createdAt
 	updatedAt
-	draftVersion {
+	latestVersion {
 		id
 		modelSet {
 			id
@@ -24972,42 +24318,6 @@ func DeleteEvalMeshMonitor(
 	return data_, err_
 }
 
-// The mutation executed by DeleteInput.
-const DeleteInput_Operation = `
-mutation DeleteInput ($meshId: MeshID!, $name: String!) {
-	removeMeshInput(meshID: $meshId, name: $name) {
-		id
-	}
-}
-`
-
-func DeleteInput(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	meshId string,
-	name string,
-) (data_ *DeleteInputResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "DeleteInput",
-		Query:  DeleteInput_Operation,
-		Variables: &__DeleteInputInput{
-			MeshId: meshId,
-			Name:   name,
-		},
-	}
-
-	data_ = &DeleteInputResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
 // The mutation executed by DeleteInstalledParticle.
 const DeleteInstalledParticle_Operation = `
 mutation DeleteInstalledParticle ($id: InstalledParticleID!) {
@@ -25065,40 +24375,6 @@ func DeleteJudgeMetric(
 	}
 
 	data_ = &DeleteJudgeMetricResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
-// The mutation executed by DeleteLink.
-const DeleteLink_Operation = `
-mutation DeleteLink ($stableId: LinkStableID!) {
-	removeMeshLinkByStableID(stableID: $stableId) {
-		id
-	}
-}
-`
-
-func DeleteLink(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	stableId string,
-) (data_ *DeleteLinkResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "DeleteLink",
-		Query:  DeleteLink_Operation,
-		Variables: &__DeleteLinkInput{
-			StableId: stableId,
-		},
-	}
-
-	data_ = &DeleteLinkResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -28056,7 +27332,7 @@ fragment MeshDetails on Mesh {
 	tags
 	createdAt
 	updatedAt
-	draftVersion {
+	latestVersion {
 		id
 		modelSet {
 			id
@@ -28083,123 +27359,6 @@ func GetMesh(
 	}
 
 	data_ = &GetMeshResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
-// The query executed by GetMeshInputs.
-const GetMeshInputs_Operation = `
-query GetMeshInputs ($meshId: MeshID!) {
-	mesh(id: $meshId) {
-		draftVersion {
-			inputs {
-				... InputDetails
-			}
-		}
-	}
-}
-fragment InputDetails on Input {
-	name
-	createdAt
-	updatedAt
-	agentVersion {
-		id
-		agent {
-			id
-		}
-	}
-	inputResponses {
-		name
-		description
-		messageType
-	}
-}
-`
-
-func GetMeshInputs(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	meshId string,
-) (data_ *GetMeshInputsResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "GetMeshInputs",
-		Query:  GetMeshInputs_Operation,
-		Variables: &__GetMeshInputsInput{
-			MeshId: meshId,
-		},
-	}
-
-	data_ = &GetMeshInputsResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
-// The query executed by GetMeshLinks.
-const GetMeshLinks_Operation = `
-query GetMeshLinks ($meshId: MeshID!) {
-	mesh(id: $meshId) {
-		draftVersion {
-			links {
-				... LinkDetails
-			}
-		}
-	}
-}
-fragment LinkDetails on Link {
-	stableID
-	name
-	description
-	createdAt
-	updatedAt
-	transfersControl
-	fromAgentVersion {
-		id
-		agent {
-			id
-		}
-	}
-	toAgentVersion {
-		id
-		agent {
-			id
-		}
-	}
-	linkResponses {
-		name
-		description
-		messageType
-	}
-}
-`
-
-func GetMeshLinks(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	meshId string,
-) (data_ *GetMeshLinksResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "GetMeshLinks",
-		Query:  GetMeshLinks_Operation,
-		Variables: &__GetMeshLinksInput{
-			MeshId: meshId,
-		},
-	}
-
-	data_ = &GetMeshLinksResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -30154,8 +29313,9 @@ fragment MeshView on Mesh {
 	tags
 	createdAt
 	updatedAt
-	draftVersion {
+	latestVersion {
 		id
+		ordinal
 		modelSet {
 			id
 			name
@@ -30177,12 +29337,9 @@ fragment MeshView on Mesh {
 	}
 }
 fragment MeshLinkView on Link {
-	stableID
 	name
 	description
 	transfersControl
-	createdAt
-	updatedAt
 	fromAgentVersion {
 		... MeshAgentVersionRef
 	}
@@ -30197,8 +29354,6 @@ fragment MeshLinkView on Link {
 }
 fragment MeshInputView on Input {
 	name
-	createdAt
-	updatedAt
 	agentVersion {
 		... MeshAgentVersionRef
 	}
@@ -30243,152 +29398,6 @@ func MeshGet(
 	return data_, err_
 }
 
-// The mutation executed by MeshInputAdd.
-const MeshInputAdd_Operation = `
-mutation MeshInputAdd ($meshId: MeshID!, $input: NewInput!) {
-	addMeshInput(meshID: $meshId, input: $input) {
-		name
-	}
-}
-`
-
-func MeshInputAdd(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	meshId string,
-	input *NewInput,
-) (data_ *MeshInputAddResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "MeshInputAdd",
-		Query:  MeshInputAdd_Operation,
-		Variables: &__MeshInputAddInput{
-			MeshId: meshId,
-			Input:  input,
-		},
-	}
-
-	data_ = &MeshInputAddResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
-// The mutation executed by MeshInputUpdate.
-const MeshInputUpdate_Operation = `
-mutation MeshInputUpdate ($meshId: MeshID!, $name: String!, $input: UpdateInput!) {
-	updateInput(meshID: $meshId, name: $name, input: $input) {
-		name
-	}
-}
-`
-
-func MeshInputUpdate(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	meshId string,
-	name string,
-	input *UpdateInput,
-) (data_ *MeshInputUpdateResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "MeshInputUpdate",
-		Query:  MeshInputUpdate_Operation,
-		Variables: &__MeshInputUpdateInput{
-			MeshId: meshId,
-			Name:   name,
-			Input:  input,
-		},
-	}
-
-	data_ = &MeshInputUpdateResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
-// The mutation executed by MeshLinkAdd.
-const MeshLinkAdd_Operation = `
-mutation MeshLinkAdd ($meshId: MeshID!, $input: NewLink!) {
-	addMeshLink(meshID: $meshId, newLink: $input) {
-		stableID
-	}
-}
-`
-
-func MeshLinkAdd(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	meshId string,
-	input *NewLink,
-) (data_ *MeshLinkAddResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "MeshLinkAdd",
-		Query:  MeshLinkAdd_Operation,
-		Variables: &__MeshLinkAddInput{
-			MeshId: meshId,
-			Input:  input,
-		},
-	}
-
-	data_ = &MeshLinkAddResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
-// The mutation executed by MeshLinkUpdate.
-const MeshLinkUpdate_Operation = `
-mutation MeshLinkUpdate ($stableId: LinkStableID!, $input: UpdateLink!) {
-	updateLinkByStableID(stableID: $stableId, input: $input) {
-		stableID
-	}
-}
-`
-
-func MeshLinkUpdate(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	stableId string,
-	input *UpdateLink,
-) (data_ *MeshLinkUpdateResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "MeshLinkUpdate",
-		Query:  MeshLinkUpdate_Operation,
-		Variables: &__MeshLinkUpdateInput{
-			StableId: stableId,
-			Input:    input,
-		},
-	}
-
-	data_ = &MeshLinkUpdateResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
 // The query executed by MeshList.
 const MeshList_Operation = `
 query MeshList ($first: Int!, $after: String, $query: String) {
@@ -30411,8 +29420,9 @@ fragment MeshView on Mesh {
 	tags
 	createdAt
 	updatedAt
-	draftVersion {
+	latestVersion {
 		id
+		ordinal
 		modelSet {
 			id
 			name
@@ -30434,12 +29444,9 @@ fragment MeshView on Mesh {
 	}
 }
 fragment MeshLinkView on Link {
-	stableID
 	name
 	description
 	transfersControl
-	createdAt
-	updatedAt
 	fromAgentVersion {
 		... MeshAgentVersionRef
 	}
@@ -30454,8 +29461,6 @@ fragment MeshLinkView on Link {
 }
 fragment MeshInputView on Input {
 	name
-	createdAt
-	updatedAt
 	agentVersion {
 		... MeshAgentVersionRef
 	}
@@ -30585,33 +29590,33 @@ func MeshModelSetList(
 	return data_, err_
 }
 
-// The mutation executed by MeshSetAgentVersion.
-const MeshSetAgentVersion_Operation = `
-mutation MeshSetAgentVersion ($meshId: MeshID!, $from: AgentVersionID!, $to: AgentVersionID!) {
-	updateMeshAgentVersion(meshID: $meshId, agentVersionID: $from, targetAgentVersionID: $to) {
+// The mutation executed by MeshSaveVersion.
+const MeshSaveVersion_Operation = `
+mutation MeshSaveVersion ($meshId: MeshID!, $input: UpdateMesh!) {
+	updateMesh(meshID: $meshId, input: $input) {
 		id
+		ordinal
 	}
 }
 `
 
-func MeshSetAgentVersion(
+// Saves the graph or model set in input as a new version of the mesh.
+func MeshSaveVersion(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	meshId string,
-	from string,
-	to string,
-) (data_ *MeshSetAgentVersionResponse, err_ error) {
+	input *UpdateMesh,
+) (data_ *MeshSaveVersionResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "MeshSetAgentVersion",
-		Query:  MeshSetAgentVersion_Operation,
-		Variables: &__MeshSetAgentVersionInput{
+		OpName: "MeshSaveVersion",
+		Query:  MeshSaveVersion_Operation,
+		Variables: &__MeshSaveVersionInput{
 			MeshId: meshId,
-			From:   from,
-			To:     to,
+			Input:  input,
 		},
 	}
 
-	data_ = &MeshSetAgentVersionResponse{}
+	data_ = &MeshSaveVersionResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -30682,18 +29687,15 @@ fragment MeshVersionView on MeshVersion {
 	mesh {
 		id
 		name
-		draftVersion {
+		latestVersion {
 			id
 		}
 	}
 }
 fragment MeshLinkView on Link {
-	stableID
 	name
 	description
 	transfersControl
-	createdAt
-	updatedAt
 	fromAgentVersion {
 		... MeshAgentVersionRef
 	}
@@ -30708,8 +29710,6 @@ fragment MeshLinkView on Link {
 }
 fragment MeshInputView on Input {
 	name
-	createdAt
-	updatedAt
 	agentVersion {
 		... MeshAgentVersionRef
 	}
@@ -30819,7 +29819,7 @@ fragment MeshVersionView on MeshVersion {
 	mesh {
 		id
 		name
-		draftVersion {
+		latestVersion {
 			id
 		}
 	}
@@ -30846,40 +29846,6 @@ func MeshVersionList(
 	}
 
 	data_ = &MeshVersionListResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
-// The mutation executed by MeshVersionMakeDraft.
-const MeshVersionMakeDraft_Operation = `
-mutation MeshVersionMakeDraft ($id: MeshVersionID!) {
-	makeDraftMeshVersion(meshVersionID: $id) {
-		id
-	}
-}
-`
-
-func MeshVersionMakeDraft(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	id string,
-) (data_ *MeshVersionMakeDraftResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "MeshVersionMakeDraft",
-		Query:  MeshVersionMakeDraft_Operation,
-		Variables: &__MeshVersionMakeDraftInput{
-			Id: id,
-		},
-	}
-
-	data_ = &MeshVersionMakeDraftResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -31903,60 +30869,6 @@ func ModifyEvalMeshMonitor(
 	return data_, err_
 }
 
-// The mutation executed by ModifyInput.
-const ModifyInput_Operation = `
-mutation ModifyInput ($meshId: MeshID!, $name: String!, $input: UpdateInput!) {
-	updateInput(meshID: $meshId, name: $name, input: $input) {
-		... InputDetails
-	}
-}
-fragment InputDetails on Input {
-	name
-	createdAt
-	updatedAt
-	agentVersion {
-		id
-		agent {
-			id
-		}
-	}
-	inputResponses {
-		name
-		description
-		messageType
-	}
-}
-`
-
-func ModifyInput(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	meshId string,
-	name string,
-	input *UpdateInput,
-) (data_ *ModifyInputResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "ModifyInput",
-		Query:  ModifyInput_Operation,
-		Variables: &__ModifyInputInput{
-			MeshId: meshId,
-			Name:   name,
-			Input:  input,
-		},
-	}
-
-	data_ = &ModifyInputResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
 // The mutation executed by ModifyInstalledParticle.
 const ModifyInstalledParticle_Operation = `
 mutation ModifyInstalledParticle ($input: UpdateInstalledParticleInput!) {
@@ -32069,67 +30981,6 @@ func ModifyJudgeMetric(
 	}
 
 	data_ = &ModifyJudgeMetricResponse{}
-	resp_ := &graphql.Response{Data: data_}
-
-	err_ = client_.MakeRequest(
-		ctx_,
-		req_,
-		resp_,
-	)
-
-	return data_, err_
-}
-
-// The mutation executed by ModifyLink.
-const ModifyLink_Operation = `
-mutation ModifyLink ($stableId: LinkStableID!, $input: UpdateLink!) {
-	updateLinkByStableID(stableID: $stableId, input: $input) {
-		... LinkDetails
-	}
-}
-fragment LinkDetails on Link {
-	stableID
-	name
-	description
-	createdAt
-	updatedAt
-	transfersControl
-	fromAgentVersion {
-		id
-		agent {
-			id
-		}
-	}
-	toAgentVersion {
-		id
-		agent {
-			id
-		}
-	}
-	linkResponses {
-		name
-		description
-		messageType
-	}
-}
-`
-
-func ModifyLink(
-	ctx_ context.Context,
-	client_ graphql.Client,
-	stableId string,
-	input *UpdateLink,
-) (data_ *ModifyLinkResponse, err_ error) {
-	req_ := &graphql.Request{
-		OpName: "ModifyLink",
-		Query:  ModifyLink_Operation,
-		Variables: &__ModifyLinkInput{
-			StableId: stableId,
-			Input:    input,
-		},
-	}
-
-	data_ = &ModifyLinkResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -32431,7 +31282,7 @@ fragment MeshDetails on Mesh {
 	tags
 	createdAt
 	updatedAt
-	draftVersion {
+	latestVersion {
 		id
 		modelSet {
 			id

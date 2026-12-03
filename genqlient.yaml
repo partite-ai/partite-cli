@@ -17,8 +17,6 @@ bindings:
     type: string
   LinkID:
     type: string
-  LinkStableID:
-    type: string
   McpConnectionID:
     type: string
   McpConnectionSubscriptionID:
@@ -135,14 +133,6 @@ bindings:
     type: "*github.com/partite-ai/partite-cli/internal/graphql.NewMesh"
   UpdateMesh:
     type: "*github.com/partite-ai/partite-cli/internal/graphql.UpdateMesh"
-  NewLink:
-    type: "*github.com/partite-ai/partite-cli/internal/graphql.NewLink"
-  UpdateLink:
-    type: "*github.com/partite-ai/partite-cli/internal/graphql.UpdateLink"
-  NewInput:
-    type: "*github.com/partite-ai/partite-cli/internal/graphql.NewInput"
-  UpdateInput:
-    type: "*github.com/partite-ai/partite-cli/internal/graphql.UpdateInput"
   NewWebhookDestination:
     type: "*github.com/partite-ai/partite-cli/internal/graphql.NewWebhookDestination"
   UpdateWebhookDestination:

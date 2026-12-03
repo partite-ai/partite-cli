@@ -147,7 +147,7 @@ func TestRunHuman(t *testing.T) {
 		`{"id":"rout_2","type":"message","data":"Looking."}`,
 		`{"id":"rout_3","type":"response","data":{"answer":"Hi!"}}`,
 	)
-	out, errOut, code := partite(t, srv, "run", meshID, "--draft", "hello", "-o", "table")
+	out, errOut, code := partite(t, srv, "run", meshID, "--latest", "hello", "-o", "table")
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
@@ -164,7 +164,7 @@ func TestRunStopsAtTask(t *testing.T) {
 		`{"id":"rout_1","type":"message","data":"I must ask."}`,
 		`{"id":"rout_t","type":"task","data":`+taskData+`}`,
 	)
-	out, errOut, code := partite(t, srv, "run", meshID, "--draft", "hello", "--events")
+	out, errOut, code := partite(t, srv, "run", meshID, "--latest", "hello", "--events")
 	if code != cmdutil.ExitTaskPending {
 		t.Fatalf("exit %d, want %d: %s", code, cmdutil.ExitTaskPending, errOut)
 	}
@@ -193,7 +193,7 @@ func TestRunStopsAtTask(t *testing.T) {
 
 func TestRunFailed(t *testing.T) {
 	srv, _ := fakeMesh(t, `{"id":"rout_1","type":"error","data":"the model is unavailable"}`)
-	out, _, code := partite(t, srv, "run", meshID, "--draft", "hello")
+	out, _, code := partite(t, srv, "run", meshID, "--latest", "hello")
 	if code != cmdutil.ExitRequestFailed {
 		t.Fatalf("exit %d, want %d", code, cmdutil.ExitRequestFailed)
 	}
@@ -209,12 +209,12 @@ func TestRunUsageErrors(t *testing.T) {
 		has  string
 	}{
 		{[]string{"run", meshID, "hello"}, "pick the mesh version"},
-		{[]string{"run", meshID, "--draft", "--label", "prod", "hello"}, "if any flags in the group"},
-		{[]string{"run", meshID, "--draft", "--input", `{"ticket":"T-1","priority":1}`}, "The problem is with: intent"},
-		{[]string{"run", meshID, "--draft", "--intent", "triage", "hello"}, "takes structured input"},
-		{[]string{"run", meshID, "--draft", "--intent", "triage", "hello"}, "Send to it with: partite run " + meshID + " --conversation rcnv_1"},
-		{[]string{"run", meshID, "--draft", "--intent", "nope", "x"}, `no intent`},
-		{[]string{"run", meshID, "--draft", "--input", "{}", "x"}, "not both"},
+		{[]string{"run", meshID, "--latest", "--label", "prod", "hello"}, "if any flags in the group"},
+		{[]string{"run", meshID, "--latest", "--input", `{"ticket":"T-1","priority":1}`}, "The problem is with: intent"},
+		{[]string{"run", meshID, "--latest", "--intent", "triage", "hello"}, "takes structured input"},
+		{[]string{"run", meshID, "--latest", "--intent", "triage", "hello"}, "Send to it with: partite run " + meshID + " --conversation rcnv_1"},
+		{[]string{"run", meshID, "--latest", "--intent", "nope", "x"}, `no intent`},
+		{[]string{"run", meshID, "--latest", "--input", "{}", "x"}, "not both"},
 		{[]string{"run", meshID, "--conversation", "rcnv_1", "--label", "prod", "x"}, "--conversation already has one"},
 		{[]string{"run", meshID, "--conversation", "rcnv_1", "--input", "{}"}, "several intents"},
 		{[]string{"run", meshID, "--conversation", "rcnv_1", "--external-id", "e", "x"}, "cannot change one"},

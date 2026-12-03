@@ -14,23 +14,24 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Mesh is the view printed by get and read by -f. Inputs and links are the
-// draft's. In a spec, leaving out inputs, links or boundary_ids leaves them as
-// they are, and an empty list removes them all.
+// Mesh is the view printed by get and read by -f. The model set, inputs and
+// links are the latest version's. In a spec, leaving out inputs, links or
+// boundary_ids leaves them as they are, and an empty list removes them all.
 type Mesh struct {
-	ID             string        `json:"id,omitempty"`
-	Name           string        `json:"name"`
-	Description    string        `json:"description,omitempty"`
-	ModelSetID     string        `json:"model_set_id"`
-	MemoryStoreID  string        `json:"memory_store_id,omitempty"`
-	Tags           []cmdutil.Tag `json:"tags"`
-	BoundaryIDs    *[]string     `json:"boundary_ids,omitempty"`
-	DraftVersionID string        `json:"draft_version_id,omitempty"`
-	CreatedAt      string        `json:"created_at,omitempty"`
-	UpdatedAt      string        `json:"updated_at,omitempty"`
-	Inputs         *[]Input      `json:"inputs,omitempty"`
-	Links          *[]Link       `json:"links,omitempty"`
+	ID              string        `json:"id,omitempty"`
+	Name            string        `json:"name"`
+	Description     string        `json:"description,omitempty"`
+	ModelSetID      string        `json:"model_set_id"`
+	MemoryStoreID   string        `json:"memory_store_id,omitempty"`
+	Tags            []cmdutil.Tag `json:"tags"`
+	BoundaryIDs     *[]string     `json:"boundary_ids,omitempty"`
+	LatestVersionID string        `json:"latest_version_id,omitempty"`
+	CreatedAt       string        `json:"created_at,omitempty"`
+	UpdatedAt       string        `json:"updated_at,omitempty"`
+	Inputs          *[]Input      `json:"inputs,omitempty"`
+	Links           *[]Link       `json:"links,omitempty"`
 
+	latestOrdinal   int
 	modelSetName    string
 	memoryStoreName string
 	boundaryNames   []string
@@ -38,26 +39,27 @@ type Mesh struct {
 
 func fromAPI(d gql.MeshView) Mesh {
 	m := Mesh{
-		ID:             d.Id,
-		Name:           d.Name,
-		Description:    cmdutil.Deref(d.Description),
-		ModelSetID:     d.DraftVersion.ModelSet.Id,
-		Tags:           cmdutil.TagsFromAPI(d.Tags),
-		DraftVersionID: d.DraftVersion.Id,
-		CreatedAt:      d.CreatedAt,
-		UpdatedAt:      d.UpdatedAt,
-		modelSetName:   d.DraftVersion.ModelSet.Name,
+		ID:              d.Id,
+		Name:            d.Name,
+		Description:     cmdutil.Deref(d.Description),
+		ModelSetID:      d.LatestVersion.ModelSet.Id,
+		Tags:            cmdutil.TagsFromAPI(d.Tags),
+		LatestVersionID: d.LatestVersion.Id,
+		CreatedAt:       d.CreatedAt,
+		UpdatedAt:       d.UpdatedAt,
+		latestOrdinal:   d.LatestVersion.Ordinal,
+		modelSetName:    d.LatestVersion.ModelSet.Name,
 	}
 	if d.MemoryStore != nil {
 		m.MemoryStoreID = d.MemoryStore.Id
 		m.memoryStoreName = d.MemoryStore.Name
 	}
-	inputs := make([]Input, len(d.DraftVersion.Inputs))
-	for i, in := range d.DraftVersion.Inputs {
+	inputs := make([]Input, len(d.LatestVersion.Inputs))
+	for i, in := range d.LatestVersion.Inputs {
 		inputs[i] = inputFromAPI(in.MeshInputView)
 	}
-	links := make([]Link, len(d.DraftVersion.Links))
-	for i, l := range d.DraftVersion.Links {
+	links := make([]Link, len(d.LatestVersion.Links))
+	for i, l := range d.LatestVersion.Links {
 		links[i] = linkFromAPI(l.MeshLinkView)
 	}
 	m.Inputs, m.Links = &inputs, &links
@@ -149,7 +151,7 @@ var Meshes = &cmdutil.Resource[Mesh]{
 			{Label: "Memory store", Value: memory},
 			{Label: "Tags", Value: cmdutil.FormatTags(m.Tags)},
 			{Label: "Boundaries", Value: strings.Join(m.boundaryNames, ", ")},
-			{Label: "Draft version", Value: m.DraftVersionID},
+			{Label: "Latest version", Value: fmt.Sprintf("%d (%s)", m.latestOrdinal, m.LatestVersionID)},
 			{Label: "Inputs", Value: strings.Join(inputs, "\n")},
 			{Label: "Links", Value: strings.Join(links, "\n")},
 			{Label: "Created", Value: m.CreatedAt},
@@ -172,10 +174,11 @@ the request. Links let one agent hand work to another and say what the other
 agent can send back. Manage them with partite mesh input and partite mesh link,
 or list them in the mesh's spec and use partite mesh apply.
 
-Every change goes to the mesh's draft version. partite mesh publish saves the
-draft as a labelled version that clients can ask for by label, and the draft
-stays open for more changes. Requests that name no version or route run on
-the draft.`
+A mesh has versions. Each change to its inputs, links or model set saves a
+new version, which becomes the latest version, and a saved version never
+changes. partite mesh label gives a version a label that clients can ask for,
+so later changes don't change what they run. The name, description, tags,
+memory store and boundaries belong to the mesh and apply to every version.`
 
 func New(app *cmdutil.App) *cobra.Command {
 	cmd := &cobra.Command{
@@ -200,8 +203,7 @@ func New(app *cmdutil.App) *cobra.Command {
 		newLinkCmd(app),
 		newVersionsList(app, "versions"),
 		newVersionCmd(app),
-		newPublish(app),
-		newDraft(app),
+		newLabel(app),
 		newSetAgentVersion(app),
 	)
 	return cmd
@@ -282,7 +284,8 @@ func boundaryAssociations(ctx context.Context, app *cmdutil.App, refs []string) 
 	return in, nil
 }
 
-// createMesh creates a mesh from spec, then adds the spec's inputs and links.
+// createMesh creates a mesh from spec, with the spec's inputs and links as its
+// first version.
 func createMesh(ctx context.Context, app *cmdutil.App, spec Mesh) (Mesh, error) {
 	if spec.ModelSetID == "" {
 		return Mesh{}, cmdutil.UsageError("a model set is required; pass --model-set or set model_set_id")
@@ -310,21 +313,27 @@ func createMesh(ctx context.Context, app *cmdutil.App, spec Mesh) (Mesh, error) 
 			return Mesh{}, err
 		}
 	}
+	if spec.Inputs != nil || spec.Links != nil {
+		inputs, links, err := newAgentRefs(app).resolveGraph(ctx, Mesh{}, deref(spec.Inputs), deref(spec.Links))
+		if err != nil {
+			return Mesh{}, err
+		}
+		graph, err := graphSettings(inputs, links)
+		if err != nil {
+			return Mesh{}, err
+		}
+		in.Graph = gql.Opt(graph)
+	}
 	resp, err := gql.CreateMesh(ctx, c, in)
 	if err != nil {
 		return Mesh{}, err
 	}
-	id := resp.CreateMesh.Mesh.Id
-	if spec.Inputs != nil || spec.Links != nil {
-		cur := Mesh{ID: id}
-		if err := reconcile(ctx, app, cur, spec.Inputs, spec.Links); err != nil {
-			return Mesh{}, fmt.Errorf("created mesh %s (%s), but could not wire it: %w", spec.Name, id, err)
-		}
-	}
-	return Meshes.Get(ctx, app, id)
+	return Meshes.Get(ctx, app, resp.CreateMesh.Mesh.Id)
 }
 
-// applyMesh makes the mesh with this id match spec in full.
+// applyMesh makes the mesh with this id match spec in full. It saves a new
+// version only when the spec's model set, inputs or links differ from the
+// latest version's.
 func applyMesh(ctx context.Context, app *cmdutil.App, id string, spec Mesh) (Mesh, error) {
 	c, err := app.GQL()
 	if err != nil {
@@ -332,6 +341,10 @@ func applyMesh(ctx context.Context, app *cmdutil.App, id string, spec Mesh) (Mes
 	}
 	if spec.ModelSetID == "" {
 		return Mesh{}, cmdutil.UsageError("model_set_id is required")
+	}
+	cur, err := Meshes.Get(ctx, app, id)
+	if err != nil {
+		return Mesh{}, err
 	}
 	u := &gql.UpdateMesh{
 		Name:        gql.Opt(spec.Name),
@@ -342,7 +355,9 @@ func applyMesh(ctx context.Context, app *cmdutil.App, id string, spec Mesh) (Mes
 	if err != nil {
 		return Mesh{}, err
 	}
-	u.ModelSetID = gql.Opt(ms)
+	if ms != cur.ModelSetID {
+		u.ModelSetID = gql.Opt(ms)
+	}
 	if spec.MemoryStoreID == "" {
 		u.MemoryStoreID = gql.OptNil[string](nil)
 	} else {
@@ -359,15 +374,32 @@ func applyMesh(ctx context.Context, app *cmdutil.App, id string, spec Mesh) (Mes
 		}
 		u.Boundaries = gql.Opt(b)
 	}
-	cur, err := Meshes.Get(ctx, app, id)
+	if spec.Inputs != nil || spec.Links != nil {
+		wantInputs, wantLinks := deref(cur.Inputs), deref(cur.Links)
+		if spec.Inputs != nil {
+			wantInputs = *spec.Inputs
+		}
+		if spec.Links != nil {
+			wantLinks = *spec.Links
+		}
+		inputs, links, err := newAgentRefs(app).resolveGraph(ctx, cur, wantInputs, wantLinks)
+		if err != nil {
+			return Mesh{}, err
+		}
+		if !sameGraph(inputs, links, deref(cur.Inputs), deref(cur.Links)) {
+			graph, err := graphSettings(inputs, links)
+			if err != nil {
+				return Mesh{}, err
+			}
+			u.Graph = gql.Opt(graph)
+		}
+	}
+	saved, err := gql.MeshSaveVersion(ctx, c, id, u)
 	if err != nil {
 		return Mesh{}, err
 	}
-	if _, err := gql.ModifyMesh(ctx, c, id, u); err != nil {
-		return Mesh{}, err
-	}
-	if err := reconcile(ctx, app, cur, spec.Inputs, spec.Links); err != nil {
-		return Mesh{}, err
+	if u.ModelSetID.Set || u.Graph.Set {
+		app.Printer().Done("Saved version %d of mesh %s.", saved.UpdateMesh.Ordinal, spec.Name)
 	}
 	return Meshes.Get(ctx, app, id)
 }
@@ -380,7 +412,8 @@ func newCreate(app *cmdutil.App) *cobra.Command {
 		Use:   "create <name>",
 		Short: "Create a mesh",
 		Long: `Create a mesh. A mesh needs a model set, which picks the models its agents
-run on. With -f, the file can also list the mesh's inputs and links.`,
+run on. With -f, the file can also list the mesh's inputs and links, which
+make up its first version.`,
 		Example: `  partite mesh create support --model-set default
   partite mesh create support --model-set default --memory-store support-memory
   partite mesh create support --model-set default --boundary no-refunds
@@ -448,8 +481,9 @@ func newUpdate(app *cmdutil.App) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "update <name-or-id>",
 		Short: "Change a mesh's name, description, model set, memory store, tags or boundaries",
-		Long: `Change a mesh. Only the flags you pass change. To change inputs and links,
-use partite mesh input, partite mesh link or partite mesh apply.`,
+		Long: `Change a mesh. Only the flags you pass change. A new model set saves a new
+version of the mesh. To change inputs and links, use partite mesh input,
+partite mesh link or partite mesh apply.`,
 		Example: `  partite mesh update support --model-set fast
   partite mesh update support --no-memory-store
   partite mesh update support --boundary no-refunds --boundary pii`,
@@ -512,14 +546,19 @@ use partite mesh input, partite mesh link or partite mesh apply.`,
 			if err != nil {
 				return err
 			}
-			if _, err := gql.ModifyMesh(ctx, c, id, &u); err != nil {
+			saved, err := gql.MeshSaveVersion(ctx, c, id, &u)
+			if err != nil {
 				return err
 			}
 			m, err := Meshes.Get(ctx, app, id)
 			if err != nil {
 				return err
 			}
-			app.Printer().Done("Updated mesh %s.", m.Name)
+			if u.ModelSetID.Set {
+				app.Printer().Done("Updated mesh %s, and saved version %d with the new model set.", m.Name, saved.UpdateMesh.Ordinal)
+			} else {
+				app.Printer().Done("Updated mesh %s.", m.Name)
+			}
 			if app.Format() == output.Table {
 				return nil
 			}
@@ -551,16 +590,16 @@ func newApply(app *cmdutil.App) *cobra.Command {
 	cmd.Long = `Create a mesh from a YAML or JSON file, or update the one with the same name
 so that it matches the file. Use -f - to read standard input.
 
-The file can list the draft's inputs and links. Apply adds the ones that are
-missing, changes the ones that differ and removes the ones the file leaves
-out. Leave out the inputs or links key to keep those as they are; an empty
-list removes them all. boundary_ids works the same way, and takes boundary
-names or ids.
+The file can list the mesh's inputs and links. When they or the model set
+differ from the latest version's, apply saves a new version of the mesh with
+the file's. Leave out the inputs or links key to keep the latest version's;
+an empty list removes them all. boundary_ids works the same way, and takes
+boundary names or ids.
 
-Inputs are matched by name. Links are matched by id, or else by name and
-from agent. Agents can be given by name or id. An agent_version_id pins a
-version; without one, an existing input or link keeps its version and a new
-one uses the agent's latest version.
+Agents can be given by name or id. An agent_version_id pins a version.
+Without one, an input that the latest version has, by name, keeps its agent
+version, and so does a link, by name and from agent. A new one uses the
+agent's latest version.
 
 Fields that the server sets, such as id and created_at, are ignored, so the
 output of get -o yaml can be applied as is.`
@@ -571,10 +610,10 @@ func newCopy(app *cmdutil.App) *cobra.Command {
 	var name string
 	cmd := &cobra.Command{
 		Use:   "copy <name-or-id>",
-		Short: "Copy a mesh, with its draft's inputs and links",
-		Long: `Copy a mesh into a new mesh. The copy gets the draft's inputs and links,
-the model set, memory store, description and tags. It has no published
-versions. Without --name the copy is named after the original.`,
+		Short: "Copy a mesh, with its latest version's inputs and links",
+		Long: `Copy a mesh into a new mesh. The copy's one version gets the latest version's
+inputs, links and model set, and the copy gets the memory store, description
+and tags. Without --name the copy is named after the original.`,
 		Example: "  partite mesh copy support --name support-experiment",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

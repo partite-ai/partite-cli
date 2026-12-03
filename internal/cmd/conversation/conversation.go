@@ -113,7 +113,7 @@ partite run <mesh> --conversation <id>.
 
 ` + convui.TargetHelp,
 		Example: `  partite conversation create support --label prod --external-id ticket-4411
-  id=$(partite conversation create support --draft -o id)
+  id=$(partite conversation create support --latest -o id)
   partite conversation attach $id contract.pdf`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

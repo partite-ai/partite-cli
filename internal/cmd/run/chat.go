@@ -34,14 +34,14 @@ Commands at the prompt:
   /exit  leave (or press Ctrl-D)
 
 A new conversation needs the mesh version: --label, --version, --route or
---draft. chat creates the conversation when it starts, to read its intents.
+--latest. chat creates the conversation when it starts, to read its intents.
 
 Ctrl-C while the mesh works cancels the request; at the prompt it leaves.
 chat needs a terminal. Scripts and agents use partite run.
 
 ` + accesspoint.CallerHelp,
 		Example: `  partite chat support --label prod
-  partite chat support --draft --thinking
+  partite chat support --latest --thinking
   partite chat support --conversation rcnv_8Xk2
   partite chat support --label prod --access-point partners --subject alice --claim tier=gold`,
 		Args: cobra.ExactArgs(1),

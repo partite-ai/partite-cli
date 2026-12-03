@@ -33,12 +33,12 @@ type Target struct {
 	RouteID string      `json:"route_id,omitempty"`
 }
 
-// MeshTarget is a mesh with exactly one of Version, VersionLabel and Draft.
+// MeshTarget is a mesh with exactly one of Version, VersionLabel and Latest.
 type MeshTarget struct {
 	ID           string `json:"id"`
 	Version      int    `json:"version,omitempty"`
 	VersionLabel string `json:"version_label,omitempty"`
-	Draft        bool   `json:"draft,omitempty"`
+	Latest       bool   `json:"latest,omitempty"`
 }
 
 type Intent struct {

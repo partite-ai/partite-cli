@@ -18,7 +18,7 @@ type MeshVersion struct {
 	MeshID     string  `json:"mesh_id"`
 	Ordinal    int     `json:"ordinal"`
 	Label      string  `json:"label,omitempty"`
-	Draft      bool    `json:"draft"`
+	Latest     bool    `json:"latest"`
 	ModelSetID string  `json:"model_set_id"`
 	CreatedAt  string  `json:"created_at"`
 	UpdatedAt  string  `json:"updated_at"`
@@ -34,7 +34,7 @@ func versionFromAPI(v gql.MeshVersionView) MeshVersion {
 		MeshID:     v.Mesh.Id,
 		Ordinal:    v.Ordinal,
 		Label:      cmdutil.Deref(v.Label),
-		Draft:      v.Mesh.DraftVersion.Id == v.Id,
+		Latest:     v.Mesh.LatestVersion.Id == v.Id,
 		ModelSetID: v.ModelSet.Id,
 		CreatedAt:  v.CreatedAt,
 		UpdatedAt:  v.UpdatedAt,
@@ -43,24 +43,21 @@ func versionFromAPI(v gql.MeshVersionView) MeshVersion {
 }
 
 func versionState(v MeshVersion) string {
-	switch {
-	case v.Draft:
-		return "draft"
-	case v.Label != "":
-		return "published"
+	if v.Latest {
+		return "latest"
 	}
-	return "unlabelled"
+	return ""
 }
 
 const versionHelp = `A mesh version is a saved state of a mesh: its inputs, links and model set.
 
-Every mesh has one draft version, where all changes go. Publishing labels the
-draft, which freezes it, and opens a new draft copied from it. Clients pick a
-version by its label (or ordinal), or use a route to split traffic between
-versions. Requests that name neither run on the draft.
+Each change to a mesh's inputs, links or model set saves a new version, which
+becomes the latest version. A saved version never changes. Clients pick a
+version by its label or ordinal, ask for the latest version, or use a route to
+split traffic between versions.
 
 A version can be given by id (cmsv_...), by label, by ordinal number, or as
-"draft".`
+"latest".`
 
 func listVersions(ctx context.Context, app *cmdutil.App, meshID string, opts cmdutil.ListOptions) ([]MeshVersion, error) {
 	c, err := app.GQL()
@@ -107,12 +104,12 @@ func getVersion(ctx context.Context, app *cmdutil.App, id string) (MeshVersion, 
 }
 
 // ResolveVersion turns a version reference into a mesh version id. ref is a
-// version id, a label, an ordinal or "draft". A label wins over an ordinal.
+// version id, a label, an ordinal or "latest". A label wins over an ordinal.
 func ResolveVersion(ctx context.Context, app *cmdutil.App, meshID, ref string) (string, error) {
 	if cmdutil.IsID(ref, "cmsv") {
 		return ref, nil
 	}
-	if ref == "draft" {
+	if ref == "latest" {
 		c, err := app.GQL()
 		if err != nil {
 			return "", err
@@ -124,7 +121,7 @@ func ResolveVersion(ctx context.Context, app *cmdutil.App, meshID, ref string) (
 		if resp.Mesh == nil {
 			return "", cmdutil.NotFound("mesh", meshID, "partite mesh list")
 		}
-		return resp.Mesh.DraftVersion.Id, nil
+		return resp.Mesh.LatestVersion.Id, nil
 	}
 	versions, err := listVersions(ctx, app, meshID, cmdutil.ListOptions{})
 	if err != nil {
@@ -233,7 +230,7 @@ func newVersionGet(app *cmdutil.App) *cobra.Command {
 		Aliases: []string{"show"},
 		Short:   "Show a mesh version with its inputs and links",
 		Long:    versionHelp,
-		Example: "  partite mesh version get support v1\n  partite mesh version get support draft -o yaml\n  partite mesh version get cmsv_...",
+		Example: "  partite mesh version get support v1\n  partite mesh version get support latest -o yaml\n  partite mesh version get cmsv_...",
 		Args:    cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := versionArgs(cmd.Context(), app, args)
@@ -254,8 +251,9 @@ func newVersionDelete(app *cmdutil.App) *cobra.Command {
 		Use:     "delete <version-id> | <mesh> <version>",
 		Aliases: []string{"rm"},
 		Short:   "Delete a mesh version",
-		Long: `Delete a mesh version. The draft cannot be deleted. Clients that ask for the
-deleted version's label stop working.`,
+		Long: `Delete a mesh version. Deleting the latest version makes the newest version
+left the latest. A mesh's only version can't be deleted; delete the mesh
+instead. Clients that ask for the deleted version's label stop working.`,
 		Example: "  partite mesh version delete support v1\n  partite mesh version delete cmsv_... --yes",
 		Args:    cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -267,9 +265,6 @@ deleted version's label stop working.`,
 			v, err := getVersion(ctx, app, id)
 			if err != nil {
 				return err
-			}
-			if v.Draft {
-				return cmdutil.UsageError("version %d is the draft of mesh %s and cannot be deleted", v.Ordinal, v.meshName)
 			}
 			what := fmt.Sprintf("version %d of mesh %s", v.Ordinal, v.meshName)
 			if v.Label != "" {
@@ -294,26 +289,33 @@ deleted version's label stop working.`,
 	}
 }
 
-func newPublish(app *cmdutil.App) *cobra.Command {
-	var label string
+func newLabel(app *cmdutil.App) *cobra.Command {
+	var version string
 	cmd := &cobra.Command{
-		Use:   "publish <mesh> --label <label>",
-		Short: "Save the draft as a labelled version",
-		Long: `Publish a mesh's draft: give it a label, which freezes it as a version, and
-open a new draft copied from it. Later changes go to the new draft and do
-not affect the published version.
-
-Clients ask for a published version by its label, for example with
+		Use:   "label <mesh> <label>",
+		Short: "Give a mesh version a label",
+		Long: `Give the mesh's latest version a label, or with --version another version.
+Clients ask for a labelled version by its label, for example with
 version_label when they start a conversation, or with a webhook's
-mesh_version_label. A label can be used once per mesh.`,
-		Example: "  partite mesh publish support --label v1",
-		Args:    cobra.ExactArgs(1),
+mesh_version_label. Later changes to the mesh save new versions and don't
+change what the label names.
+
+A label names one version of a mesh at a time, so giving it to a version
+moves it from the version that had it. A version has at most one label.`,
+		Example: "  partite mesh label support v1\n  partite mesh label support prod --version 3",
+		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			if label == "" {
-				return cmdutil.UsageError("--label is required")
-			}
+			label := args[1]
 			meshID, err := Meshes.Resolve(ctx, app, args[0])
+			if err != nil {
+				return err
+			}
+			ref := version
+			if ref == "" {
+				ref = "latest"
+			}
+			id, err := ResolveVersion(ctx, app, meshID, ref)
 			if err != nil {
 				return err
 			}
@@ -321,111 +323,35 @@ mesh_version_label. A label can be used once per mesh.`,
 			if err != nil {
 				return err
 			}
-			draft := ""
+			had := 0
 			for _, v := range versions {
-				if v.Label == label {
-					return cmdutil.Errorf(cmdutil.ExitConflict, "Pick another label. See them with: partite mesh versions "+args[0], "mesh %s already has a version labelled %s (version %d)", args[0], label, v.Ordinal)
+				if v.Label == label && v.ID != id {
+					had = v.Ordinal
 				}
-				if v.Draft {
-					draft = v.ID
-				}
-			}
-			if draft == "" {
-				return fmt.Errorf("mesh %s has no draft version", args[0])
 			}
 			c, err := app.GQL()
 			if err != nil {
 				return err
 			}
-			if _, err := gql.MeshVersionLabel(ctx, c, draft, label); err != nil {
+			if _, err := gql.MeshVersionLabel(ctx, c, id, label); err != nil {
 				return err
 			}
-			v, err := getVersion(ctx, app, draft)
+			v, err := getVersion(ctx, app, id)
 			if err != nil {
 				return err
 			}
-			app.Printer().Done("Published mesh %s as version %d, labelled %s. A new draft is open for changes.", v.meshName, v.Ordinal, label)
-			if app.Format() == output.Table {
-				return nil
-			}
-			return showVersion(app, v)
-		},
-	}
-	cmd.Flags().StringVar(&label, "label", "", "label for the version, such as v1 (required)")
-	return cmd
-}
-
-func newDraft(app *cmdutil.App) *cobra.Command {
-	var from string
-	cmd := &cobra.Command{
-		Use:   "draft <mesh>",
-		Short: "Start a new draft from a published version",
-		Long: `Replace a mesh's draft with a copy of another version, to undo changes or
-to build on an older version. Without --from-version the copy is of the
-newest labelled version.
-
-The old draft is not deleted: it is kept as an unlabelled version, which you
-can see with partite mesh versions and delete with partite mesh version delete.`,
-		Example: "  partite mesh draft support\n  partite mesh draft support --from-version v1",
-		Args:    cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			ctx := cmd.Context()
-			meshID, err := Meshes.Resolve(ctx, app, args[0])
-			if err != nil {
-				return err
-			}
-			source := ""
-			if from != "" {
-				if source, err = ResolveVersion(ctx, app, meshID, from); err != nil {
-					return err
-				}
+			if had > 0 {
+				app.Printer().Done("Labelled version %d of mesh %s as %s. The label moved from version %d.", v.Ordinal, v.meshName, label, had)
 			} else {
-				versions, err := listVersions(ctx, app, meshID, cmdutil.ListOptions{})
-				if err != nil {
-					return err
-				}
-				newest := -1
-				for _, v := range versions {
-					if v.Label != "" && v.Ordinal > newest {
-						source, newest = v.ID, v.Ordinal
-					}
-				}
-				if source == "" {
-					return cmdutil.Errorf(cmdutil.ExitUsage, "Publish one with: partite mesh publish "+args[0]+" --label LABEL", "mesh %s has no published versions", args[0])
-				}
+				app.Printer().Done("Labelled version %d of mesh %s as %s.", v.Ordinal, v.meshName, label)
 			}
-			oldDraft, err := ResolveVersion(ctx, app, meshID, "draft")
-			if err != nil {
-				return err
-			}
-			old, err := getVersion(ctx, app, oldDraft)
-			if err != nil {
-				return err
-			}
-			c, err := app.GQL()
-			if err != nil {
-				return err
-			}
-			resp, err := gql.MeshVersionMakeDraft(ctx, c, source)
-			if err != nil {
-				return err
-			}
-			v, err := getVersion(ctx, app, resp.MakeDraftMeshVersion.Id)
-			if err != nil {
-				return err
-			}
-			src, err := getVersion(ctx, app, source)
-			if err != nil {
-				return err
-			}
-			app.Printer().Done("Mesh %s has a new draft (version %d), copied from version %d. The old draft is kept as version %d.", v.meshName, v.Ordinal, src.Ordinal, old.Ordinal)
 			if app.Format() == output.Table {
 				return nil
 			}
 			return showVersion(app, v)
 		},
 	}
-	cmd.Flags().StringVar(&from, "from-version", "", "version to copy: a label, ordinal or id (default: the newest labelled version)")
+	cmd.Flags().StringVar(&version, "version", "", "version to label: a label, ordinal or id (default: the latest version)")
 	return cmd
 }
 
@@ -434,71 +360,63 @@ func newSetAgentVersion(app *cmdutil.App) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "set-agent-version <mesh> <agent>",
 		Short: "Move every input and link of an agent to another of its versions",
-		Long: `Point every input and link that uses an agent in a mesh's draft at one
-version of that agent. Without --version, the agent's latest version is used.
-Use it after changing an agent, to take the change into the mesh.`,
+		Long: `Save a new version of a mesh in which every input and link that uses an agent
+uses one version of that agent. Without --version, the agent's latest version
+is used. Use it after changing an agent, to take the change into the mesh.`,
 		Example: "  partite mesh set-agent-version support triage\n  partite mesh set-agent-version support triage --version cagv_...",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			meshID, err := Meshes.Resolve(ctx, app, args[0])
-			if err != nil {
-				return err
-			}
-			m, err := Meshes.Get(ctx, app, meshID)
+			m, err := latestGraph(ctx, app, args[0])
 			if err != nil {
 				return err
 			}
 			refs := newAgentRefs(app)
-			agentID, target, err := refs.end(ctx, "agent", args[1], version)
+			agentID, err := refs.endAgent(ctx, "agent", args[1], version)
 			if err != nil {
 				return err
 			}
+			target := version
 			if target == "" {
 				if target, err = refs.latestVersion(ctx, agentID); err != nil {
 					return err
 				}
-			}
-			used := map[string]bool{}
-			for _, in := range deref(m.Inputs) {
-				if in.AgentID == agentID {
-					used[in.AgentVersionID] = true
-				}
-			}
-			for _, l := range deref(m.Links) {
-				if l.FromAgentID == agentID {
-					used[l.FromAgentVersionID] = true
-				}
-				if l.ToAgentID == agentID {
-					used[l.ToAgentVersionID] = true
-				}
-			}
-			if len(used) == 0 {
-				return cmdutil.Errorf(cmdutil.ExitNotFound, "", "mesh %s does not use agent %s", args[0], args[1])
-			}
-			c, err := app.GQL()
-			if err != nil {
+			} else if _, _, err := refs.end(ctx, "agent", args[1], version, "", ""); err != nil {
+				// The version has to be one of this agent's.
 				return err
 			}
-			moved := 0
-			for v := range used {
-				if v == target {
-					continue
+			used := false
+			inputs := append([]Input(nil), deref(m.Inputs)...)
+			for i := range inputs {
+				if inputs[i].AgentID == agentID {
+					inputs[i].AgentVersionID, used = target, true
 				}
-				if _, err := gql.MeshSetAgentVersion(ctx, c, meshID, v, target); err != nil {
-					return err
-				}
-				moved++
 			}
-			if moved == 0 {
+			links := append([]Link(nil), deref(m.Links)...)
+			for i := range links {
+				if links[i].FromAgentID == agentID {
+					links[i].FromAgentVersionID, used = target, true
+				}
+				if links[i].ToAgentID == agentID {
+					links[i].ToAgentVersionID, used = target, true
+				}
+			}
+			if !used {
+				return cmdutil.Errorf(cmdutil.ExitNotFound, "", "mesh %s does not use agent %s", args[0], args[1])
+			}
+			if sameGraph(inputs, links, deref(m.Inputs), deref(m.Links)) {
 				app.Printer().Done("Mesh %s already uses version %s of agent %s.", m.Name, target, args[1])
 			} else {
-				app.Printer().Done("Mesh %s now uses version %s of agent %s.", m.Name, target, args[1])
+				ordinal, err := saveGraph(ctx, app, m.ID, inputs, links)
+				if err != nil {
+					return err
+				}
+				app.Printer().Done("Mesh %s now uses version %s of agent %s, as version %d.", m.Name, target, args[1], ordinal)
 			}
 			if app.Format() == output.Table {
 				return nil
 			}
-			m, err = Meshes.Get(ctx, app, meshID)
+			m, err = Meshes.Get(ctx, app, m.ID)
 			if err != nil {
 				return err
 			}

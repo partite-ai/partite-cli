@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/partite-ai/partite-cli/internal/cmdutil"
-	gql "github.com/partite-ai/partite-cli/internal/graphql"
 	"github.com/partite-ai/partite-cli/internal/output"
 	"github.com/spf13/cobra"
 )
@@ -31,7 +30,6 @@ func linkFields(l Link) []output.Field {
 		rs = append(rs, fmt.Sprintf("%s: %s", r.Name, r.Description))
 	}
 	return []output.Field{
-		{Label: "ID", Value: l.ID},
 		{Label: "Name", Value: l.Name},
 		{Label: "Description", Value: l.Description},
 		{Label: "Mesh", Value: l.MeshID},
@@ -39,64 +37,61 @@ func linkFields(l Link) []output.Field {
 		{Label: "To", Value: fmt.Sprintf("%s (%s, version %s)", l.toName, l.ToAgentID, l.ToAgentVersionID)},
 		{Label: "Transfers control", Value: fmt.Sprint(l.TransfersControl)},
 		{Label: "Responses", Value: strings.Join(rs, "\n")},
-		{Label: "Created", Value: l.CreatedAt},
-		{Label: "Updated", Value: l.UpdatedAt},
 	}
 }
 
-// meshLinks returns the mesh's id and the draft's links, each with MeshID set.
-func meshLinks(ctx context.Context, app *cmdutil.App, ref string) (string, []Link, error) {
-	id, err := Meshes.Resolve(ctx, app, ref)
-	if err != nil {
-		return "", nil, err
+// findLink returns the index in links of the link with this name. fromRef,
+// an agent name or id, picks between links of one name from different agents.
+func findLink(ctx context.Context, refs *agentRefs, links []Link, mesh, name, fromRef string) (int, error) {
+	from := ""
+	if fromRef != "" {
+		var err error
+		if from, err = refs.agentID(ctx, fromRef); err != nil {
+			return -1, err
+		}
 	}
-	m, err := Meshes.Get(ctx, app, id)
+	var matches []int
+	for i, l := range links {
+		if l.Name == name && (from == "" || l.FromAgentID == from) {
+			matches = append(matches, i)
+		}
+	}
+	switch len(matches) {
+	case 0:
+		return -1, cmdutil.NotFound("link", name, "partite mesh link list "+mesh)
+	case 1:
+		return matches[0], nil
+	}
+	agents := make([]string, len(matches))
+	for i, at := range matches {
+		agents[i] = orID(links[at].fromName, links[at].FromAgentID)
+	}
+	return -1, cmdutil.UsageError("mesh %s has %d links named %s, from %s; pick one with --link-from", mesh, len(matches), name, strings.Join(agents, ", "))
+}
+
+func showLink(ctx context.Context, app *cmdutil.App, mesh, name, fromRef string) error {
+	m, err := latestGraph(ctx, app, mesh)
 	if err != nil {
-		return "", nil, err
+		return err
 	}
 	links := deref(m.Links)
-	for i := range links {
-		links[i].MeshID = id
-	}
-	return id, links, nil
-}
-
-// findLink finds a link by its id or name. Link ids are not in the usual id
-// format, so they are matched directly.
-func findLink(ctx context.Context, links []Link, mesh, ref string) (Link, error) {
-	for _, l := range links {
-		if l.ID == ref {
-			return l, nil
-		}
-	}
-	id, err := cmdutil.Resolve(ctx, ref, "clns", "link", "mesh link", func(ctx context.Context, name string) ([]cmdutil.Named, error) {
-		named := make([]cmdutil.Named, len(links))
-		for i, l := range links {
-			named[i] = cmdutil.Named{ID: l.ID, Name: l.Name}
-		}
-		return named, nil
-	})
-	if err != nil {
-		return Link{}, err
-	}
-	for _, l := range links {
-		if l.ID == id {
-			return l, nil
-		}
-	}
-	return Link{}, cmdutil.NotFound("link", ref, "partite mesh link list "+mesh)
-}
-
-func showLink(ctx context.Context, app *cmdutil.App, mesh, ref string) error {
-	_, links, err := meshLinks(ctx, app, mesh)
+	i, err := findLink(ctx, newAgentRefs(app), links, mesh, name, fromRef)
 	if err != nil {
 		return err
 	}
-	l, err := findLink(ctx, links, mesh, ref)
+	l := links[i]
+	l.MeshID = m.ID
+	return app.Printer().Object(l, l.Name, linkFields(l))
+}
+
+// saveLinks saves a new version of the mesh with these links in place of its
+// latest version's, and the same inputs.
+func saveLinks(ctx context.Context, app *cmdutil.App, refs *agentRefs, m Mesh, links []Link) (int, error) {
+	inputs, links, err := refs.resolveGraph(ctx, m, deref(m.Inputs), links)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	return app.Printer().Object(l, l.ID, linkFields(l))
+	return saveGraph(ctx, app, m.ID, inputs, links)
 }
 
 func newLinkCmd(app *cmdutil.App) *cobra.Command {
@@ -116,8 +111,11 @@ schema. Such a link needs at least one response.
 A response's message_type is the JSON schema of an object, and each of its
 properties needs a description.
 
-Links are given by id (clns_...) or by name. Changes go to the mesh's draft
-version.`,
+A link is given by its name. When links from different agents share a
+name, --link-from picks one by the agent it runs from.
+
+Each add, update or remove saves a new version of the mesh, with the change
+made to its latest version. Older versions keep their links.`,
 	}
 	cmd.AddCommand(newLinkList(app), newLinkGet(app), newLinkAdd(app), newLinkUpdate(app), newLinkRemove(app))
 	return cmd
@@ -130,32 +128,37 @@ func newLinkList(app *cmdutil.App) *cobra.Command {
 		Short:   "List a mesh's links",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			_, links, err := meshLinks(cmd.Context(), app, args[0])
+			m, err := latestGraph(cmd.Context(), app, args[0])
 			if err != nil {
 				return err
 			}
+			links := deref(m.Links)
 			rows := make([][]string, len(links))
 			for i, l := range links {
-				rows[i] = []string{l.ID, l.Name, orID(l.fromName, l.FromAgentID), orID(l.toName, l.ToAgentID), fmt.Sprint(l.TransfersControl), formatResponses(l.Responses)}
+				links[i].MeshID = m.ID
+				rows[i] = []string{l.Name, orID(l.fromName, l.FromAgentID), orID(l.toName, l.ToAgentID), fmt.Sprint(l.TransfersControl), formatResponses(l.Responses)}
 			}
 			if links == nil {
 				links = []Link{}
 			}
-			return app.Printer().List(links, []string{"id", "name", "from", "to", "transfers", "responses"}, rows)
+			return app.Printer().List(links, []string{"name", "from", "to", "transfers", "responses"}, rows)
 		},
 	}
 }
 
 func newLinkGet(app *cmdutil.App) *cobra.Command {
-	return &cobra.Command{
+	var linkFrom string
+	cmd := &cobra.Command{
 		Use:     "get <mesh> <link>",
 		Aliases: []string{"show"},
 		Short:   "Show one of a mesh's links",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return showLink(cmd.Context(), app, args[0], args[1])
+			return showLink(cmd.Context(), app, args[0], args[1], linkFrom)
 		},
 	}
+	cmd.Flags().StringVar(&linkFrom, "link-from", "", "name or id of the agent the link runs from, when links share a name")
+	return cmd
 }
 
 func newLinkAdd(app *cmdutil.App) *cobra.Command {
@@ -164,9 +167,9 @@ func newLinkAdd(app *cmdutil.App) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add <mesh> [name]",
 		Short: "Add a link between two agents of a mesh",
-		Long: `Add a link to a mesh's draft. Give the agents with --from and --to, by name
-or id. Without --from-version or --to-version, the link uses each agent's
-latest version. Responses come from -f.`,
+		Long: `Add a link to a mesh, saving a new version of the mesh. Give the agents
+with --from and --to, by name or id. Without --from-version or --to-version,
+the link uses each agent's latest version. Responses come from -f.`,
 		Example: `  partite mesh link add support ask_billing --from triage --to billing --transfers-control \
     --description "Hand billing questions to the billing agent"
   partite mesh link add support -f link.yaml
@@ -206,23 +209,24 @@ latest version. Responses come from -f.`,
 			if spec.Name == "" {
 				return cmdutil.UsageError("a name is required")
 			}
-			meshID, _, err := meshLinks(ctx, app, args[0])
+			m, err := latestGraph(ctx, app, args[0])
 			if err != nil {
 				return err
 			}
-			want, err := newAgentRefs(app).resolveLink(ctx, spec)
+			refs := newAgentRefs(app)
+			ordinal, err := saveLinks(ctx, app, refs, m, append(append([]Link(nil), deref(m.Links)...), spec))
 			if err != nil {
 				return err
 			}
-			id, err := addLink(ctx, app, meshID, want)
-			if err != nil {
-				return err
-			}
-			app.Printer().Done("Added link %s (%s) to mesh %s.", spec.Name, id, args[0])
+			app.Printer().Done("Added link %s to mesh %s, as version %d.", spec.Name, args[0], ordinal)
 			if app.Format() == output.Table {
 				return nil
 			}
-			return showLink(ctx, app, meshID, id)
+			fromID, err := refs.endAgent(ctx, "link "+spec.Name+" (from)", spec.FromAgentID, spec.FromAgentVersionID)
+			if err != nil {
+				return err
+			}
+			return showLink(ctx, app, m.ID, spec.Name, fromID)
 		},
 	}
 	cmd.Flags().StringVar(&spec.FromAgentID, "from", "", "name or id of the agent the link runs from")
@@ -236,14 +240,15 @@ latest version. Responses come from -f.`,
 }
 
 func newLinkUpdate(app *cmdutil.App) *cobra.Command {
-	var name, description, from, fromVersion, to, toVersion, file string
+	var name, description, from, fromVersion, to, toVersion, file, linkFrom string
 	var transfers bool
 	cmd := &cobra.Command{
 		Use:   "update <mesh> <link>",
 		Short: "Change a link's name, description, agents or responses",
-		Long: `Change one of a mesh's links. Only the flags you pass change. With -f, the
-file's responses and transfers_control replace the link's, and its other
-fields replace the link's where they are set.
+		Long: `Change one of a mesh's links, saving a new version of the mesh. Only the
+flags you pass change. With -f, the file's responses and transfers_control
+replace the link's, and its other fields replace the link's where they are
+set.
 
 --from and --to move an end to another agent's latest version; --from-version
 and --to-version pin a version.`,
@@ -252,14 +257,17 @@ and --to-version pin a version.`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			_, links, err := meshLinks(ctx, app, args[0])
+			m, err := latestGraph(ctx, app, args[0])
 			if err != nil {
 				return err
 			}
-			cur, err := findLink(ctx, links, args[0], args[1])
+			refs := newAgentRefs(app)
+			links := append([]Link(nil), deref(m.Links)...)
+			at, err := findLink(ctx, refs, links, args[0], args[1], linkFrom)
 			if err != nil {
 				return err
 			}
+			cur := links[at]
 			want := cur
 			want.FromAgentVersionID, want.ToAgentVersionID = "", ""
 			if file != "" {
@@ -311,24 +319,31 @@ and --to-version pin a version.`,
 			if file == "" && !changedAny {
 				return cmdutil.UsageError("nothing to change; pass a flag such as --description, or -f")
 			}
-			refs := newAgentRefs(app)
-			want, err = refs.resolveLink(ctx, want)
+			// An end that stays on its agent keeps its version.
+			if want.FromAgentID == cur.FromAgentID && want.FromAgentVersionID == "" {
+				want.FromAgentVersionID = cur.FromAgentVersionID
+			}
+			if want.ToAgentID == cur.ToAgentID && want.ToAgentVersionID == "" {
+				want.ToAgentVersionID = cur.ToAgentVersionID
+			}
+			links[at] = want
+			inputs, links, err := refs.resolveGraph(ctx, m, deref(m.Inputs), links)
 			if err != nil {
 				return err
 			}
-			changed, err := changeLink(ctx, app, refs, cur, want)
-			if err != nil {
-				return err
-			}
-			if changed {
-				app.Printer().Done("Updated link %s.", want.Name)
-			} else {
+			if sameGraph(inputs, links, deref(m.Inputs), deref(m.Links)) {
 				app.Printer().Done("Link %s is already up to date.", want.Name)
+			} else {
+				ordinal, err := saveGraph(ctx, app, m.ID, inputs, links)
+				if err != nil {
+					return err
+				}
+				app.Printer().Done("Updated link %s, as version %d of mesh %s.", want.Name, ordinal, args[0])
 			}
 			if app.Format() == output.Table {
 				return nil
 			}
-			return showLink(ctx, app, args[0], cur.ID)
+			return showLink(ctx, app, m.ID, want.Name, links[at].FromAgentID)
 		},
 	}
 	cmd.Flags().StringVar(&name, "name", "", "new name")
@@ -339,46 +354,56 @@ and --to-version pin a version.`,
 	cmd.Flags().StringVar(&to, "to", "", "name or id of the agent the link runs to")
 	cmd.Flags().StringVar(&toVersion, "to-version", "", "version id of the to agent to pin")
 	cmd.Flags().StringVarP(&file, "file", "f", "", "read the responses and other fields from a YAML or JSON file")
+	cmd.Flags().StringVar(&linkFrom, "link-from", "", "name or id of the agent the link runs from, when links share a name")
 	return cmd
 }
 
 func newLinkRemove(app *cmdutil.App) *cobra.Command {
-	return &cobra.Command{
+	var linkFrom string
+	cmd := &cobra.Command{
 		Use:     "remove <mesh> <link>...",
 		Aliases: []string{"rm", "delete"},
 		Short:   "Remove links from a mesh",
-		Args:    cobra.MinimumNArgs(2),
+		Long: `Remove links from a mesh, saving a new version of the mesh without them.
+A link that starts at an agent only a removed link reached must go too, or
+the save is refused.`,
+		Args: cobra.MinimumNArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			_, links, err := meshLinks(ctx, app, args[0])
+			m, err := latestGraph(ctx, app, args[0])
 			if err != nil {
 				return err
 			}
-			var ids []string
-			for _, ref := range args[1:] {
-				l, err := findLink(ctx, links, args[0], ref)
+			refs := newAgentRefs(app)
+			links := deref(m.Links)
+			removed := map[int]bool{}
+			for _, name := range args[1:] {
+				i, err := findLink(ctx, refs, links, args[0], name, linkFrom)
 				if err != nil {
 					return err
 				}
-				ids = append(ids, l.ID)
+				removed[i] = true
 			}
-			if err := app.Confirm(fmt.Sprintf("Remove %s from mesh %s: %s?", cmdutil.Plural(len(ids), "link"), args[0], strings.Join(args[1:], ", "))); err != nil {
+			if err := app.Confirm(fmt.Sprintf("Remove %s from mesh %s: %s?", cmdutil.Plural(len(removed), "link"), args[0], strings.Join(args[1:], ", "))); err != nil {
 				return err
 			}
-			c, err := app.GQL()
+			var kept []Link
+			for i, l := range links {
+				if !removed[i] {
+					kept = append(kept, l)
+				}
+			}
+			ordinal, err := saveLinks(ctx, app, refs, m, kept)
 			if err != nil {
 				return err
 			}
-			for _, id := range ids {
-				if _, err := gql.DeleteLink(ctx, c, id); err != nil {
-					return err
-				}
-			}
-			app.Printer().Done("Removed %s from mesh %s.", cmdutil.Plural(len(ids), "link"), args[0])
+			app.Printer().Done("Removed %s from mesh %s, as version %d.", cmdutil.Plural(len(removed), "link"), args[0], ordinal)
 			if app.Format() != output.Table {
-				return app.Printer().Data(map[string]any{"removed": ids})
+				return app.Printer().Data(map[string]any{"removed": args[1:]})
 			}
 			return nil
 		},
 	}
+	cmd.Flags().StringVar(&linkFrom, "link-from", "", "name or id of the agent the links run from, when links share a name")
+	return cmd
 }

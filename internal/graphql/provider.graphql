@@ -465,7 +465,7 @@ fragment MeshDetails on Mesh {
   tags
   createdAt
   updatedAt
-  draftVersion {
+  latestVersion {
     id
     modelSet {
       id
@@ -505,115 +505,6 @@ mutation ModifyMesh($id: MeshID!, $input: UpdateMesh!) {
 mutation DeleteMesh($id: MeshID!) {
   deleteMeshes(meshIDs: [$id]) {
     ids
-  }
-}
-
-# @genqlient(typename: "LinkDetails")
-fragment LinkDetails on Link {
-  stableID
-  name
-  description
-  createdAt
-  updatedAt
-  transfersControl
-  fromAgentVersion {
-    id
-    agent {
-      id
-    }
-  }
-  toAgentVersion {
-    id
-    agent {
-      id
-    }
-  }
-
-  linkResponses {
-    name
-    description
-    messageType
-  }
-}
-
-query GetMeshLinks($meshId: MeshID!) {
-  mesh(id: $meshId) {
-    draftVersion {
-      # @genqlient(flatten: true)
-      links {
-        ...LinkDetails
-      }
-    }
-  }
-}
-
-mutation CreateLink($meshId: MeshID!, $input: NewLink!) {
-  # @genqlient(flatten: true)
-  addMeshLink(meshID: $meshId, newLink: $input) {
-    ...LinkDetails
-  }
-}
-
-mutation ModifyLink($stableId: LinkStableID!, $input: UpdateLink!) {
-  # @genqlient(flatten: true)
-  updateLinkByStableID(stableID: $stableId, input: $input) {
-    ...LinkDetails
-  }
-}
-
-mutation DeleteLink($stableId: LinkStableID!) {
-  removeMeshLinkByStableID(stableID: $stableId) {
-    id
-  }
-}
-
-# @genqlient(typename: "InputDetails")
-fragment InputDetails on Input {
-  name
-  createdAt
-  updatedAt
-  agentVersion {
-    id
-    agent {
-      id
-    }
-  }
-
-  inputResponses {
-    name
-    description
-    messageType
-  }
-}
-
-query GetMeshInputs($meshId: MeshID!) {
-  mesh(id: $meshId) {
-    draftVersion {
-      # @genqlient(flatten: true)
-      inputs {
-        ...InputDetails
-      }
-    }
-  }
-}
-
-mutation CreateInput($meshId: MeshID!, $input: NewInput!) {
-  # @genqlient(flatten: true)
-  addMeshInput(meshID: $meshId, input: $input) {
-    ...InputDetails
-  }
-}
-
-mutation ModifyInput($meshId: MeshID!, $name: String!, $input: UpdateInput!) {
-  # @genqlient(flatten: true)
-  updateInput(meshID: $meshId, name: $name, input: $input) {
-    ...InputDetails
-  }
-}
-
-mutation DeleteInput($meshId: MeshID!, $name: String!) {
-  removeMeshInput(meshID: $meshId, name: $name) {
-    id
   }
 }
 

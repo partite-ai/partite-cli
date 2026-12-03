@@ -29,28 +29,23 @@ type Input struct {
 	AgentID        string     `json:"agent_id,omitempty"`
 	AgentVersionID string     `json:"agent_version_id,omitempty"`
 	Responses      []Response `json:"responses"`
-	CreatedAt      string     `json:"created_at,omitempty"`
-	UpdatedAt      string     `json:"updated_at,omitempty"`
 
 	agentName    string
 	agentOrdinal int
 }
 
-// Link lets one agent of a mesh send work to another. ID is the link's stable
-// id, which stays the same across versions of the mesh.
+// Link lets one agent of a mesh send work to another. A link is known by its
+// name and the agent it runs from.
 type Link struct {
-	ID                 string     `json:"id,omitempty"`
 	MeshID             string     `json:"mesh_id,omitempty"`
 	Name               string     `json:"name"`
-	Description        string     `json:"description"`
+	Description        string     `json:"description,omitempty"`
 	FromAgentID        string     `json:"from_agent_id,omitempty"`
 	FromAgentVersionID string     `json:"from_agent_version_id,omitempty"`
 	ToAgentID          string     `json:"to_agent_id,omitempty"`
 	ToAgentVersionID   string     `json:"to_agent_version_id,omitempty"`
 	TransfersControl   bool       `json:"transfers_control"`
 	Responses          []Response `json:"responses"`
-	CreatedAt          string     `json:"created_at,omitempty"`
-	UpdatedAt          string     `json:"updated_at,omitempty"`
 
 	fromName, toName string
 }
@@ -61,8 +56,6 @@ func inputFromAPI(v gql.MeshInputView) Input {
 		AgentID:        v.AgentVersion.Agent.Id,
 		AgentVersionID: v.AgentVersion.Id,
 		Responses:      make([]Response, len(v.InputResponses)),
-		CreatedAt:      v.CreatedAt,
-		UpdatedAt:      v.UpdatedAt,
 		agentName:      v.AgentVersion.Agent.Name,
 		agentOrdinal:   v.AgentVersion.Ordinal,
 	}
@@ -74,7 +67,6 @@ func inputFromAPI(v gql.MeshInputView) Input {
 
 func linkFromAPI(v gql.MeshLinkView) Link {
 	l := Link{
-		ID:                 v.StableID,
 		Name:               v.Name,
 		Description:        cmdutil.Deref(v.Description),
 		FromAgentID:        v.FromAgentVersion.Agent.Id,
@@ -83,8 +75,6 @@ func linkFromAPI(v gql.MeshLinkView) Link {
 		ToAgentVersionID:   v.ToAgentVersion.Id,
 		TransfersControl:   v.TransfersControl,
 		Responses:          make([]Response, len(v.LinkResponses)),
-		CreatedAt:          v.CreatedAt,
-		UpdatedAt:          v.UpdatedAt,
 		fromName:           v.FromAgentVersion.Agent.Name,
 		toName:             v.ToAgentVersion.Agent.Name,
 	}
@@ -243,10 +233,11 @@ func (r *agentRefs) agentOfVersion(ctx context.Context, versionID string) (strin
 	return resp.AgentVersion.Agent.Id, nil
 }
 
-// end resolves one end of an input or link. The agent may be a name or id
-// and may be left out when the version is given. The version is optional.
-// It returns the agent id and the version as given.
-func (r *agentRefs) end(ctx context.Context, what, agentRef, versionID string) (string, string, error) {
+// end resolves one end of an input or link to an agent id and a version id.
+// The agent may be a name or id, and may be left out when the version is
+// given. Without a version, the end keeps keptVersion when it stays on
+// keptAgent, and otherwise goes to the agent's latest version.
+func (r *agentRefs) end(ctx context.Context, what, agentRef, versionID, keptAgent, keptVersion string) (string, string, error) {
 	if versionID != "" {
 		owner, err := r.agentOfVersion(ctx, versionID)
 		if err != nil {
@@ -267,362 +258,178 @@ func (r *agentRefs) end(ctx context.Context, what, agentRef, versionID string) (
 		return "", "", cmdutil.UsageError("%s needs an agent", what)
 	}
 	id, err := r.agentID(ctx, agentRef)
-	return id, "", err
+	if err != nil {
+		return "", "", err
+	}
+	if id == keptAgent && keptVersion != "" {
+		return id, keptVersion, nil
+	}
+	version, err := r.latestVersion(ctx, id)
+	return id, version, err
 }
 
-// versionChange says which agent version an end should move to, or "" to
-// leave it. A pinned version wins. Otherwise an end that stays on the same
-// agent keeps its version, and one that moves goes to the agent's latest.
-func (r *agentRefs) versionChange(ctx context.Context, curAgent, curVersion, wantAgent, wantVersion string) (string, error) {
-	if wantVersion != "" {
-		if wantVersion == curVersion {
-			return "", nil
-		}
-		return wantVersion, nil
+// resolveGraph resolves the agents of inputs and links to ids and versions.
+// An input or link that cur already has, by input name or by link name and
+// from agent, keeps the versions it has unless it names others or moves to
+// another agent. A new one uses each agent's latest version.
+func (r *agentRefs) resolveGraph(ctx context.Context, cur Mesh, inputs []Input, links []Link) ([]Input, []Link, error) {
+	curInputs := map[string]Input{}
+	for _, in := range deref(cur.Inputs) {
+		curInputs[in.Name] = in
 	}
-	if wantAgent == curAgent {
-		return "", nil
-	}
-	return r.latestVersion(ctx, wantAgent)
-}
-
-// resolveInput returns in with AgentID resolved to an id.
-func (r *agentRefs) resolveInput(ctx context.Context, in Input) (Input, error) {
-	if in.Name == "" {
-		return in, cmdutil.UsageError("an input has no name")
-	}
-	var err error
-	in.AgentID, in.AgentVersionID, err = r.end(ctx, "input "+in.Name, in.AgentID, in.AgentVersionID)
-	return in, err
-}
-
-// resolveLink returns l with both agent ids resolved.
-func (r *agentRefs) resolveLink(ctx context.Context, l Link) (Link, error) {
-	if l.Name == "" {
-		return l, cmdutil.UsageError("a link has no name")
-	}
-	var err error
-	l.FromAgentID, l.FromAgentVersionID, err = r.end(ctx, "link "+l.Name+" (from)", l.FromAgentID, l.FromAgentVersionID)
-	if err != nil {
-		return l, err
-	}
-	l.ToAgentID, l.ToAgentVersionID, err = r.end(ctx, "link "+l.Name+" (to)", l.ToAgentID, l.ToAgentVersionID)
-	return l, err
-}
-
-// addInput adds a resolved input to the mesh's draft.
-func addInput(ctx context.Context, app *cmdutil.App, meshID string, in Input) error {
-	c, err := app.GQL()
-	if err != nil {
-		return err
-	}
-	responses, err := inputResponsesToAPI("input "+in.Name, in.Responses)
-	if err != nil {
-		return err
-	}
-	if _, err := gql.MeshInputAdd(ctx, c, meshID, &gql.NewInput{Name: in.Name, AgentID: in.AgentID, Responses: responses}); err != nil {
-		return err
-	}
-	// The server puts a new input on the agent's latest version.
-	if in.AgentVersionID != "" {
-		_, err = gql.MeshInputUpdate(ctx, c, meshID, in.Name, &gql.UpdateInput{AgentVersionID: gql.Opt(in.AgentVersionID)})
-	}
-	return err
-}
-
-// changeInput updates cur to match the resolved want. It reports whether
-// anything changed.
-func changeInput(ctx context.Context, app *cmdutil.App, refs *agentRefs, meshID string, cur, want Input) (bool, error) {
-	var u gql.UpdateInput
-	if want.Name != cur.Name {
-		u.Name = gql.Opt(want.Name)
-	}
-	v, err := refs.versionChange(ctx, cur.AgentID, cur.AgentVersionID, want.AgentID, want.AgentVersionID)
-	if err != nil {
-		return false, err
-	}
-	if v != "" {
-		u.AgentVersionID = gql.Opt(v)
-	}
-	if !sameResponses(cur.Responses, want.Responses) {
-		rs, err := inputResponsesToAPI("input "+want.Name, want.Responses)
-		if err != nil {
-			return false, err
-		}
-		u.Responses = gql.Opt(rs)
-	}
-	if !u.Name.Set && !u.AgentVersionID.Set && !u.Responses.Set {
-		return false, nil
-	}
-	c, err := app.GQL()
-	if err != nil {
-		return false, err
-	}
-	_, err = gql.MeshInputUpdate(ctx, c, meshID, cur.Name, &u)
-	return err == nil, err
-}
-
-// addLink adds a resolved link to the mesh's draft and returns its id.
-func addLink(ctx context.Context, app *cmdutil.App, meshID string, l Link) (string, error) {
-	c, err := app.GQL()
-	if err != nil {
-		return "", err
-	}
-	responses, err := linkResponsesToAPI("link "+l.Name, l.Responses)
-	if err != nil {
-		return "", err
-	}
-	in := &gql.NewLink{
-		Name:             l.Name,
-		Description:      l.Description,
-		FromAgentID:      l.FromAgentID,
-		ToAgentID:        l.ToAgentID,
-		TransfersControl: l.TransfersControl,
-		Responses:        responses,
-	}
-	if l.FromAgentVersionID != "" {
-		in.FromAgentVersionID = gql.Opt(l.FromAgentVersionID)
-	}
-	if l.ToAgentVersionID != "" {
-		in.ToAgentVersionID = gql.Opt(l.ToAgentVersionID)
-	}
-	resp, err := gql.MeshLinkAdd(ctx, c, meshID, in)
-	if err != nil {
-		return "", err
-	}
-	return resp.AddMeshLink.StableID, nil
-}
-
-// changeLink updates cur to match the resolved want. It reports whether
-// anything changed.
-func changeLink(ctx context.Context, app *cmdutil.App, refs *agentRefs, cur, want Link) (bool, error) {
-	var u gql.UpdateLink
-	changed := false
-	if want.Name != cur.Name {
-		u.Name, changed = gql.Opt(want.Name), true
-	}
-	if want.Description != cur.Description {
-		u.Description, changed = gql.Opt(want.Description), true
-	}
-	if want.TransfersControl != cur.TransfersControl {
-		u.TransfersControl, changed = gql.Opt(want.TransfersControl), true
-	}
-	from, err := refs.versionChange(ctx, cur.FromAgentID, cur.FromAgentVersionID, want.FromAgentID, want.FromAgentVersionID)
-	if err != nil {
-		return false, err
-	}
-	if from != "" {
-		u.FromAgentVersionID, changed = gql.Opt(from), true
-	}
-	to, err := refs.versionChange(ctx, cur.ToAgentID, cur.ToAgentVersionID, want.ToAgentID, want.ToAgentVersionID)
-	if err != nil {
-		return false, err
-	}
-	if to != "" {
-		u.ToAgentVersionID, changed = gql.Opt(to), true
-	}
-	if !sameResponses(cur.Responses, want.Responses) {
-		rs, err := linkResponsesToAPI("link "+want.Name, want.Responses)
-		if err != nil {
-			return false, err
-		}
-		u.Responses, changed = gql.Opt(rs), true
-	}
-	if !changed {
-		return false, nil
-	}
-	c, err := app.GQL()
-	if err != nil {
-		return false, err
-	}
-	_, err = gql.MeshLinkUpdate(ctx, c, cur.ID, &u)
-	return err == nil, err
-}
-
-// reconcile makes the draft's inputs and links match the lists. A nil list
-// leaves that part alone. Everything is resolved and checked before anything
-// changes.
-//
-// The server needs the agent a link runs from to be reached by an input or
-// another link, and when it loses that it deletes the agent's links. So
-// inputs are added first, links are added from the inputs outwards, and
-// removals come last.
-func reconcile(ctx context.Context, app *cmdutil.App, cur Mesh, inputs *[]Input, links *[]Link) error {
-	refs := newAgentRefs(app)
-	c, err := app.GQL()
-	if err != nil {
-		return err
-	}
-	p := app.Printer()
-
-	wantInputs := deref(cur.Inputs)
-	if inputs != nil {
-		wantInputs = nil
-		seen := map[string]bool{}
-		for _, in := range *inputs {
-			r, err := refs.resolveInput(ctx, in)
-			if err != nil {
-				return err
-			}
-			if seen[r.Name] {
-				return cmdutil.UsageError("two inputs are named %q", r.Name)
-			}
-			seen[r.Name] = true
-			wantInputs = append(wantInputs, r)
-		}
-	}
-	wantLinks := deref(cur.Links)
-	if links != nil {
-		wantLinks = nil
-		for _, l := range *links {
-			r, err := refs.resolveLink(ctx, l)
-			if err != nil {
-				return err
-			}
-			wantLinks = append(wantLinks, r)
-		}
-	}
-	wantLinks, err = reachableOrder(wantInputs, wantLinks)
-	if err != nil {
-		return err
-	}
-
-	if inputs != nil {
-		curByName := map[string]Input{}
-		for _, in := range deref(cur.Inputs) {
-			curByName[in.Name] = in
-		}
-		for _, want := range wantInputs {
-			if old, ok := curByName[want.Name]; ok {
-				changed, err := changeInput(ctx, app, refs, cur.ID, old, want)
-				if err != nil {
-					return fmt.Errorf("update input %s: %w", want.Name, err)
-				}
-				if changed {
-					p.Done("Updated input %s.", want.Name)
-				}
-				continue
-			}
-			if err := addInput(ctx, app, cur.ID, want); err != nil {
-				return fmt.Errorf("add input %s: %w", want.Name, err)
-			}
-			p.Done("Added input %s.", want.Name)
-		}
-	}
-
-	if links != nil {
-		curLinks := deref(cur.Links)
-		taken := map[int]bool{}
-		for _, want := range wantLinks {
-			i := matchLink(curLinks, taken, want)
-			if i >= 0 {
-				taken[i] = true
-				changed, err := changeLink(ctx, app, refs, curLinks[i], want)
-				if err != nil {
-					return fmt.Errorf("update link %s: %w", want.Name, err)
-				}
-				if changed {
-					p.Done("Updated link %s.", want.Name)
-				}
-				continue
-			}
-			if _, err := addLink(ctx, app, cur.ID, want); err != nil {
-				return fmt.Errorf("add link %s: %w", want.Name, err)
-			}
-			p.Done("Added link %s.", want.Name)
-		}
-		for i, l := range curLinks {
-			if taken[i] {
-				continue
-			}
-			if _, err := gql.DeleteLink(ctx, c, l.ID); err != nil {
-				// Removing an earlier link may have removed this one with it.
-				now, getErr := Meshes.Get(ctx, app, cur.ID)
-				if getErr != nil || hasLink(deref(now.Links), l.ID) {
-					return fmt.Errorf("remove link %s: %w", l.Name, err)
-				}
-			}
-			p.Done("Removed link %s.", l.Name)
-		}
-	}
-
-	if inputs != nil {
-		for _, in := range deref(cur.Inputs) {
-			if containsInput(wantInputs, in.Name) {
-				continue
-			}
-			if _, err := gql.DeleteInput(ctx, c, cur.ID, in.Name); err != nil {
-				return fmt.Errorf("remove input %s: %w", in.Name, err)
-			}
-			p.Done("Removed input %s.", in.Name)
-		}
-	}
-	return nil
-}
-
-// reachableOrder returns the links in an order where each one runs from an
-// agent that an input or an earlier link reaches. It fails when a link runs
-// from an agent nothing reaches, which the server does not allow.
-func reachableOrder(inputs []Input, links []Link) ([]Link, error) {
-	reached := map[string]bool{}
+	var outInputs []Input
+	seen := map[string]bool{}
 	for _, in := range inputs {
-		reached[in.AgentID] = true
-	}
-	var ordered []Link
-	done := make([]bool, len(links))
-	for progress := true; progress; {
-		progress = false
-		for i, l := range links {
-			if !done[i] && reached[l.FromAgentID] {
-				done[i], progress = true, true
-				reached[l.ToAgentID] = true
-				ordered = append(ordered, l)
-			}
+		if in.Name == "" {
+			return nil, nil, cmdutil.UsageError("an input has no name")
 		}
-	}
-	for i, l := range links {
-		if !done[i] {
-			return nil, cmdutil.UsageError("link %s runs from agent %s, which no input or other link reaches; every link must start at an agent the mesh can reach", l.Name, l.FromAgentID)
+		if seen[in.Name] {
+			return nil, nil, cmdutil.UsageError("two inputs are named %q", in.Name)
 		}
+		seen[in.Name] = true
+		kept := curInputs[in.Name]
+		var err error
+		in.AgentID, in.AgentVersionID, err = r.end(ctx, "input "+in.Name, in.AgentID, in.AgentVersionID, kept.AgentID, kept.AgentVersionID)
+		if err != nil {
+			return nil, nil, err
+		}
+		outInputs = append(outInputs, in)
 	}
-	return ordered, nil
-}
 
-func hasLink(links []Link, id string) bool {
+	var outLinks []Link
 	for _, l := range links {
-		if l.ID == id {
-			return true
+		if l.Name == "" {
+			return nil, nil, cmdutil.UsageError("a link has no name")
 		}
-	}
-	return false
-}
-
-func containsInput(ins []Input, name string) bool {
-	for _, in := range ins {
-		if in.Name == name {
-			return true
+		from, err := r.endAgent(ctx, "link "+l.Name+" (from)", l.FromAgentID, l.FromAgentVersionID)
+		if err != nil {
+			return nil, nil, err
 		}
-	}
-	return false
-}
-
-// matchLink finds the current link a wanted one stands for: the one with its
-// id, or else the one with the same name from the same agent. It returns -1
-// for a new link.
-func matchLink(cur []Link, taken map[int]bool, want Link) int {
-	if want.ID != "" {
-		for i, l := range cur {
-			if !taken[i] && l.ID == want.ID {
-				return i
+		var kept Link
+		for _, c := range deref(cur.Links) {
+			if c.Name == l.Name && c.FromAgentID == from {
+				kept = c
+				break
 			}
 		}
+		l.FromAgentID, l.FromAgentVersionID, err = r.end(ctx, "link "+l.Name+" (from)", l.FromAgentID, l.FromAgentVersionID, kept.FromAgentID, kept.FromAgentVersionID)
+		if err != nil {
+			return nil, nil, err
+		}
+		l.ToAgentID, l.ToAgentVersionID, err = r.end(ctx, "link "+l.Name+" (to)", l.ToAgentID, l.ToAgentVersionID, kept.ToAgentID, kept.ToAgentVersionID)
+		if err != nil {
+			return nil, nil, err
+		}
+		outLinks = append(outLinks, l)
 	}
-	for i, l := range cur {
-		if !taken[i] && l.Name == want.Name && l.FromAgentID == want.FromAgentID {
-			return i
+	return outInputs, outLinks, nil
+}
+
+// endAgent resolves the agent of one end, from its agent or its version.
+func (r *agentRefs) endAgent(ctx context.Context, what, agentRef, versionID string) (string, error) {
+	if versionID != "" {
+		return r.agentOfVersion(ctx, versionID)
+	}
+	if agentRef == "" {
+		return "", cmdutil.UsageError("%s needs an agent", what)
+	}
+	return r.agentID(ctx, agentRef)
+}
+
+// graphSettings is the graph of resolved inputs and links, as the API takes
+// it.
+func graphSettings(inputs []Input, links []Link) (gql.MeshGraphSettings, error) {
+	graph := gql.MeshGraphSettings{
+		Inputs: make([]gql.MeshInputSettings, 0, len(inputs)),
+		Links:  make([]gql.MeshLinkSettings, 0, len(links)),
+	}
+	for _, in := range inputs {
+		responses, err := inputResponsesToAPI("input "+in.Name, in.Responses)
+		if err != nil {
+			return graph, err
+		}
+		graph.Inputs = append(graph.Inputs, gql.MeshInputSettings{Name: in.Name, AgentVersionID: in.AgentVersionID, Responses: responses})
+	}
+	for _, l := range links {
+		responses, err := linkResponsesToAPI("link "+l.Name, l.Responses)
+		if err != nil {
+			return graph, err
+		}
+		link := gql.MeshLinkSettings{
+			Name:               l.Name,
+			TransfersControl:   l.TransfersControl,
+			FromAgentVersionID: l.FromAgentVersionID,
+			ToAgentVersionID:   l.ToAgentVersionID,
+			Responses:          responses,
+		}
+		if l.Description != "" {
+			link.Description = gql.Opt(l.Description)
+		}
+		graph.Links = append(graph.Links, link)
+	}
+	return graph, nil
+}
+
+// sameGraph reports whether two graphs of resolved inputs and links are the
+// same, in any order.
+func sameGraph(aInputs []Input, aLinks []Link, bInputs []Input, bLinks []Link) bool {
+	if len(aInputs) != len(bInputs) || len(aLinks) != len(bLinks) {
+		return false
+	}
+	for _, a := range aInputs {
+		found := false
+		for _, b := range bInputs {
+			if a.Name == b.Name && a.AgentVersionID == b.AgentVersionID && sameResponses(a.Responses, b.Responses) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
 		}
 	}
-	return -1
+	matched := make([]bool, len(bLinks))
+	for _, a := range aLinks {
+		found := false
+		for i, b := range bLinks {
+			if !matched[i] && a.Name == b.Name && a.Description == b.Description && a.TransfersControl == b.TransfersControl &&
+				a.FromAgentVersionID == b.FromAgentVersionID && a.ToAgentVersionID == b.ToAgentVersionID && sameResponses(a.Responses, b.Responses) {
+				matched[i], found = true, true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
+}
+
+// saveGraph saves resolved inputs and links as a new version of the mesh, and
+// returns the new version's ordinal.
+func saveGraph(ctx context.Context, app *cmdutil.App, meshID string, inputs []Input, links []Link) (int, error) {
+	graph, err := graphSettings(inputs, links)
+	if err != nil {
+		return 0, err
+	}
+	c, err := app.GQL()
+	if err != nil {
+		return 0, err
+	}
+	resp, err := gql.MeshSaveVersion(ctx, c, meshID, &gql.UpdateMesh{Graph: gql.Opt(graph)})
+	if err != nil {
+		return 0, err
+	}
+	return resp.UpdateMesh.Ordinal, nil
+}
+
+// latestGraph reads a mesh, with its latest version's inputs and links.
+func latestGraph(ctx context.Context, app *cmdutil.App, ref string) (Mesh, error) {
+	id, err := Meshes.Resolve(ctx, app, ref)
+	if err != nil {
+		return Mesh{}, err
+	}
+	return Meshes.Get(ctx, app, id)
 }
 
 func deref[T any](p *[]T) []T {

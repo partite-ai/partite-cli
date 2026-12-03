@@ -58,7 +58,7 @@ func openSession(ctx context.Context, app *cmdutil.App, cmd *cobra.Command, mesh
 		return s, err
 	}
 	if f.target.Set(cmd) {
-		return nil, cmdutil.UsageError("--version, --label, --route and --draft pick the version of a new conversation; --conversation already has one")
+		return nil, cmdutil.UsageError("--version, --label, --route and --latest pick the version of a new conversation; --conversation already has one")
 	}
 	if s.conversationID, err = convui.ResolveConversation(ctx, s.client, f.conversation); err != nil {
 		return nil, err
@@ -137,7 +137,7 @@ func New(app *cmdutil.App) *cobra.Command {
 
 The request starts a new conversation on the mesh, or continues one with
 --conversation. A new conversation needs the mesh version: --label,
---version, --route or --draft.
+--version, --route or --latest.
 
 Give the input as text, which fills the intent's one text field, or as a
 whole JSON or YAML object with --input. Use - as the text to read it from
@@ -164,7 +164,7 @@ thinking, task, task_response, response, error and cancelled.
 
 ` + accesspoint.CallerHelp,
 		Example: `  partite run support --label prod "How do I reset my password?"
-  partite run support --draft --intent triage --input '{"ticket": "T-12", "priority": "high"}'
+  partite run support --latest --intent triage --input '{"ticket": "T-12", "priority": "high"}'
   partite run support --label prod --input @request.json --attach invoice.pdf -o json
   partite run support --conversation rcnv_8Xk2 "And for an admin account?"
   partite run support --label prod --intent review --input '{"file": {"$ref": "attachment://notes.txt"}}' --attach notes.txt

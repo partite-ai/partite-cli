@@ -98,7 +98,7 @@ var Resource = &cmdutil.Resource[Webhook]{
 	Name:    func(w Webhook) string { return w.Name },
 	Columns: []string{"id", "name", "mesh", "input", "version", "url"},
 	Row: func(w Webhook) []string {
-		return []string{w.ID, w.Name, w.MeshID, w.InputName, orDraft(w.MeshVersionLabel), w.InvokeURL}
+		return []string{w.ID, w.Name, w.MeshID, w.InputName, orLatest(w.MeshVersionLabel), w.InvokeURL}
 	},
 	Fields: func(w Webhook) []output.Field {
 		return []output.Field{
@@ -107,7 +107,7 @@ var Resource = &cmdutil.Resource[Webhook]{
 			{Label: "Description", Value: w.Description},
 			{Label: "Mesh", Value: w.MeshID},
 			{Label: "Input", Value: w.InputName},
-			{Label: "Mesh version", Value: orDraft(w.MeshVersionLabel)},
+			{Label: "Mesh version", Value: orLatest(w.MeshVersionLabel)},
 			{Label: "URL", Value: w.InvokeURL},
 			{Label: "Created", Value: w.CreatedAt},
 			{Label: "Updated", Value: w.UpdatedAt},
@@ -115,9 +115,9 @@ var Resource = &cmdutil.Resource[Webhook]{
 	},
 }
 
-func orDraft(label string) string {
+func orLatest(label string) string {
 	if label == "" {
-		return "draft"
+		return "latest"
 	}
 	return label
 }
@@ -133,7 +133,7 @@ call it to start work, for example when a ticket is filed.
 
 Anyone who has the URL can start requests, so treat it as a secret. A
 webhook runs on the mesh version labelled mesh_version_label, or on the
-draft when it has none.`,
+mesh's latest version when it has none.`,
 	}
 	cmd.AddCommand(
 		Resource.ListCmd(app),
@@ -220,7 +220,7 @@ func newCreate(app *cmdutil.App) *cobra.Command {
 		Use:   "create <name>",
 		Short: "Create a webhook for a mesh input and print its URL",
 		Long: `Create a webhook. It sends what is POSTed to its URL to the mesh's input.
-Without --version-label it runs on the mesh's draft.`,
+Without --version-label it runs on the mesh's latest version.`,
 		Example: `  partite webhook create new-ticket --mesh support --input chat --version-label v1
   partite webhook create new-ticket --mesh support --input chat -o json | jq -r .invoke_url`,
 		Args: cobra.MaximumNArgs(1),
@@ -263,7 +263,7 @@ Without --version-label it runs on the mesh's draft.`,
 	}
 	cmd.Flags().StringVar(&spec.MeshID, "mesh", "", "mesh name or id (required)")
 	cmd.Flags().StringVar(&spec.InputName, "input", "", "name of the mesh input to send to (required)")
-	cmd.Flags().StringVar(&spec.MeshVersionLabel, "version-label", "", "label of the mesh version to run (default: the draft)")
+	cmd.Flags().StringVar(&spec.MeshVersionLabel, "version-label", "", "label of the mesh version to run (default: the latest version)")
 	cmd.Flags().StringVar(&spec.Description, "description", "", "description")
 	cmd.Flags().StringVarP(&file, "file", "f", "", "read the webhook from a YAML or JSON file")
 	return cmd
@@ -275,7 +275,7 @@ func newUpdate(app *cmdutil.App) *cobra.Command {
 		Use:   "update <name-or-id>",
 		Short: "Change a webhook's name, mesh, input or version",
 		Long: `Change a webhook. Only the flags you pass change. Its URL stays the same.
-Pass --version-label "" to run on the draft.`,
+Pass --version-label "" to run on the latest version.`,
 		Example: "  partite webhook update new-ticket --version-label v2",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -323,7 +323,7 @@ Pass --version-label "" to run on the draft.`,
 	cmd.Flags().StringVar(&description, "description", "", "new description")
 	cmd.Flags().StringVar(&meshRef, "mesh", "", "mesh name or id")
 	cmd.Flags().StringVar(&input, "input", "", "name of the mesh input to send to")
-	cmd.Flags().StringVar(&label, "version-label", "", "label of the mesh version to run; empty for the draft")
+	cmd.Flags().StringVar(&label, "version-label", "", "label of the mesh version to run; empty for the latest version")
 	return cmd
 }
 

@@ -196,54 +196,50 @@ type NewMesh struct {
 	ModelSetID    string                       `json:"modelSetID"`
 	MemoryStoreID Optional[string]             `json:"memoryStoreID,omitzero"`
 	Boundaries    []NewBoundaryMeshAssociation `json:"boundaries,omitempty"`
+	// The inputs and links of the mesh's first version.
+	Graph Optional[MeshGraphSettings] `json:"graph,omitzero"`
 }
 
 type UpdateMesh struct {
 	Name        Optional[string] `json:"name,omitzero"`
 	Description Optional[string] `json:"description,omitzero"`
 	Tags        Optional[[]*Tag] `json:"tags,omitzero"`
-	ModelSetID  Optional[string] `json:"modelSetID,omitzero"`
+	// Set, it saves a new version of the mesh with this model set.
+	ModelSetID Optional[string] `json:"modelSetID,omitzero"`
 	// A null detaches the mesh's memory store. Left out, the mesh keeps it.
 	MemoryStoreID Optional[string]                       `json:"memoryStoreID,omitzero"`
 	Boundaries    Optional[[]NewBoundaryMeshAssociation] `json:"boundaries,omitzero"`
+	// Set, it saves a new version of the mesh with this graph.
+	Graph Optional[MeshGraphSettings] `json:"graph,omitzero"`
 }
 
-type NewLink struct {
+// MeshGraphSettings is the whole graph of a mesh version. The CLI names
+// agents only by versions that exist, so it never sends the agents the API can
+// create along with the graph.
+type MeshGraphSettings struct {
+	Inputs []MeshInputSettings `json:"inputs"`
+	Links  []MeshLinkSettings  `json:"links"`
+}
+
+type MeshInputSettings struct {
+	Name           string             `json:"name"`
+	AgentVersionID string             `json:"agentVersionID"`
+	Responses      []NewInputResponse `json:"responses"`
+}
+
+type MeshLinkSettings struct {
 	Name               string            `json:"name"`
-	Description        string            `json:"description"`
-	FromAgentID        string            `json:"fromAgentID"`
-	FromAgentVersionID Optional[string]  `json:"fromAgentVersionID,omitzero"`
-	ToAgentID          string            `json:"toAgentID"`
-	ToAgentVersionID   Optional[string]  `json:"toAgentVersionID,omitzero"`
+	Description        Optional[string]  `json:"description,omitzero"`
 	TransfersControl   bool              `json:"transfersControl"`
+	FromAgentVersionID string            `json:"fromAgentVersionID"`
+	ToAgentVersionID   string            `json:"toAgentVersionID"`
 	Responses          []NewLinkResponse `json:"responses"`
-}
-
-type UpdateLink struct {
-	Name               Optional[string]            `json:"name,omitzero"`
-	Description        Optional[string]            `json:"description,omitzero"`
-	TransfersControl   Optional[bool]              `json:"transfersControl,omitzero"`
-	FromAgentVersionID Optional[string]            `json:"fromAgentVersionID,omitzero"`
-	ToAgentVersionID   Optional[string]            `json:"toAgentVersionID,omitzero"`
-	Responses          Optional[[]NewLinkResponse] `json:"responses,omitzero"`
 }
 
 type NewLinkResponse struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	MessageType string `json:"messageType"`
-}
-
-type NewInput struct {
-	Name      string             `json:"name"`
-	AgentID   string             `json:"agentID"`
-	Responses []NewInputResponse `json:"responses"`
-}
-
-type UpdateInput struct {
-	Name           Optional[string]             `json:"name,omitzero"`
-	AgentVersionID Optional[string]             `json:"agentVersionID,omitzero"`
-	Responses      Optional[[]NewInputResponse] `json:"responses,omitzero"`
 }
 
 type NewInputResponse struct {

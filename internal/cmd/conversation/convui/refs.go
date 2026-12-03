@@ -18,25 +18,25 @@ type TargetFlags struct {
 	Version int
 	Label   string
 	Route   string
-	Draft   bool
+	Latest  bool
 }
 
 // TargetHelp says how to pick the version of a new conversation.
 const TargetHelp = `A new conversation runs on one version of the mesh. Pick it with --label
 (such as prod), --version (a number), --route (a route of the mesh picks the
-version) or --draft (the mesh's unpublished draft).`
+version) or --latest (the mesh's latest version).`
 
 func (f *TargetFlags) Register(cmd *cobra.Command) {
 	cmd.Flags().IntVar(&f.Version, "version", 0, "run this version number of the mesh")
 	cmd.Flags().StringVar(&f.Label, "label", "", "run the mesh version with this label, such as prod")
 	cmd.Flags().StringVar(&f.Route, "route", "", "let this route of the mesh (name or id) pick the version")
-	cmd.Flags().BoolVar(&f.Draft, "draft", false, "run the mesh's draft, its unpublished version")
-	cmd.MarkFlagsMutuallyExclusive("version", "label", "route", "draft")
+	cmd.Flags().BoolVar(&f.Latest, "latest", false, "run the mesh's latest version")
+	cmd.MarkFlagsMutuallyExclusive("version", "label", "route", "latest")
 }
 
 // Set is true when any of the flags was passed.
 func (f *TargetFlags) Set(cmd *cobra.Command) bool {
-	return cmd.Flags().Changed("version") || cmd.Flags().Changed("label") || cmd.Flags().Changed("route") || cmd.Flags().Changed("draft")
+	return cmd.Flags().Changed("version") || cmd.Flags().Changed("label") || cmd.Flags().Changed("route") || cmd.Flags().Changed("latest")
 }
 
 // ResolveMeshID turns a mesh name or id into an id. An id is used as it is,
@@ -68,10 +68,10 @@ func ResolveMeshID(ctx context.Context, app *cmdutil.App, ref string) (string, e
 
 // ResolveTarget turns a mesh name or id and the version flags into a target.
 func ResolveTarget(ctx context.Context, app *cmdutil.App, meshRef string, f TargetFlags) (convapi.Target, error) {
-	if f.Version == 0 && f.Label == "" && f.Route == "" && !f.Draft {
+	if f.Version == 0 && f.Label == "" && f.Route == "" && !f.Latest {
 		return convapi.Target{}, &cmdutil.Error{
 			Code: cmdutil.ExitUsage,
-			Msg:  "pick the mesh version for the new conversation with --label, --version, --route or --draft",
+			Msg:  "pick the mesh version for the new conversation with --label, --version, --route or --latest",
 			Hint: "See the mesh's labels and routes with: partite mesh get " + meshRef,
 		}
 	}
@@ -80,7 +80,7 @@ func ResolveTarget(ctx context.Context, app *cmdutil.App, meshRef string, f Targ
 		return convapi.Target{}, err
 	}
 	if f.Route == "" {
-		return convapi.Target{Mesh: &convapi.MeshTarget{ID: id, Version: f.Version, VersionLabel: f.Label, Draft: f.Draft}}, nil
+		return convapi.Target{Mesh: &convapi.MeshTarget{ID: id, Version: f.Version, VersionLabel: f.Label, Latest: f.Latest}}, nil
 	}
 	// A route names its mesh, so the target has only the route.
 	t := convapi.Target{}

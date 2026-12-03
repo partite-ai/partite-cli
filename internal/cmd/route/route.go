@@ -16,7 +16,7 @@ import (
 )
 
 // Segment is one share of a route's traffic. An empty mesh_version_id means
-// the draft. In a spec, a label or ordinal can stand in for the id.
+// the latest version. In a spec, a label or ordinal can stand in for the id.
 type Segment struct {
 	MeshVersionID string `json:"mesh_version_id,omitempty"`
 	Label         string `json:"label,omitempty"`
@@ -62,7 +62,7 @@ func fromAPI(d gql.RouteView) Route {
 func formatSegments(segs []Segment) string {
 	parts := make([]string, len(segs))
 	for i, s := range segs {
-		name := "draft"
+		name := "latest"
 		switch {
 		case s.Label != "":
 			name = s.Label
@@ -147,10 +147,11 @@ releases and A/B tests. A client that starts a conversation with a route's id
 
 Each segment names a version and its share of the traffic as a percentage.
 The shares add up to 100. A share of 0 keeps a version in the route without
-sending it traffic. A segment with no version sends traffic to the draft.
+sending it traffic. A segment with no version sends traffic to the mesh's
+latest version, whichever version that is when a conversation starts.
 
 Give segments as VERSION=WEIGHT, where VERSION is a label, an ordinal, a
-version id or "draft".`
+version id or "latest".`
 
 func New(app *cmdutil.App) *cobra.Command {
 	cmd := &cobra.Command{
@@ -229,10 +230,10 @@ func parseSegments(flags []string) ([]Segment, error) {
 		ref, w, ok := strings.Cut(f, "=")
 		weight, err := strconv.Atoi(strings.TrimSuffix(w, "%"))
 		if !ok || ref == "" || err != nil {
-			return nil, cmdutil.UsageError("--segment must be VERSION=WEIGHT, such as v1=90 or draft=10; got %q", f)
+			return nil, cmdutil.UsageError("--segment must be VERSION=WEIGHT, such as v1=90 or latest=10; got %q", f)
 		}
 		segs[i] = Segment{Weight: weight}
-		if ref != "draft" {
+		if ref != "latest" {
 			segs[i].MeshVersionID = ref
 		}
 	}
@@ -337,7 +338,7 @@ func newCreate(app *cmdutil.App) *cobra.Command {
 		Short: "Create a route for a mesh",
 		Long:  "Create a route.\n\n" + longHelp,
 		Example: `  partite route create support-canary --mesh support --segment v1=90 --segment v2=10
-  partite route create support-preview --mesh support --segment draft=100`,
+  partite route create support-preview --mesh support --segment latest=100`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			flags := spec
