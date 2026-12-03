@@ -25,7 +25,7 @@ def entry(platform):
     name = f'partite-{platform}.tar.gz'
     return f'url "https://github.com/partite-ai/cli/releases/download/{tag}/{name}"\n      sha256 "{checksums[name]}"'
 
-formula = f'''class Partite < Formula
+formula = f'''class Cli < Formula
   desc "Command-line interface for Partite"
   homepage "https://partite.ai"
   version "{tag[1:]}"
